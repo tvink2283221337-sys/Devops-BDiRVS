@@ -221,3 +221,16 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Project secrets
+.env
+.env.*
+!.env.example
+
+# Database backups and logs
+backups/
+*.dump
+*.log
+
+# Local IDE settings
+.vscode/
