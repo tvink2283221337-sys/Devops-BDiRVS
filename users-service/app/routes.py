@@ -15,7 +15,7 @@ DB = auth.DB
 Current = Annotated[User, Depends(auth.current_user)]
 Writable = Annotated[User, Depends(auth.writable_user)]
 RefreshCookie = Annotated[str | None, Cookie(alias="refresh_token")]
-Page = Annotated[int, Query(ge=1, le=2147483647)]
+Page = Annotated[int, Query(ge=1)]
 PageSize = Annotated[int, Query(ge=1, le=100)]
 
 
@@ -94,8 +94,11 @@ def list_users(db, q, page, page_size, role=None, active=None):
         fields = (User.username, User.email, User.first_name, User.last_name, User.middle_name)
         filters.append(or_(*(func.lower(col).contains(q.strip().lower(), autoescape=True) for col in fields)))
     total = db.scalar(select(func.count()).select_from(User).where(*filters))
-    rows = db.scalars(select(User).where(*filters).order_by(User.id)
-                      .limit(page_size).offset((page - 1) * page_size)).all()
+    offset = (page - 1) * page_size
+    rows = []
+    if offset < total:
+        rows = db.scalars(select(User).where(*filters).order_by(User.id)
+                          .limit(page_size).offset(offset)).all()
     return {"items": rows, "total": total, "page": page, "page_size": page_size}
 
 

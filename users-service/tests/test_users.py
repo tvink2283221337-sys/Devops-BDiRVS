@@ -110,6 +110,7 @@ def test_roles_revocation_archive_and_last_admin(client, register, signin):
     page = client.get("/users/readers?q=OTHER&page_size=1", headers=lib).json()
     assert page["total"] == 1 and page["items"][0]["id"] == other["id"]
     assert client.get("/users?role=admin&is_active=true", headers=a).json()["total"] == 1
+    assert client.get(f"/users?page={2**64}", headers=a).json()["items"] == []
     assert client.patch(target, json={"is_active": False}, headers=a).status_code == 200
     assert client.patch(target, json={"is_active": True}, headers=a).status_code == 200
     assert client.get("/users/me", headers=lib).status_code == 401
