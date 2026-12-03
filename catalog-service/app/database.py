@@ -1,5 +1,8 @@
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.engine import make_url
+from sqlalchemy.exc import InterfaceError, OperationalError, TimeoutError
+
+DATABASE_ERRORS = (InterfaceError, OperationalError, TimeoutError)
 
 
 def make_engine(database_url: str) -> Engine:

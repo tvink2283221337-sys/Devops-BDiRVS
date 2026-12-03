@@ -5,10 +5,12 @@ from prometheus_client import CollectorRegistry
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.auth import create_users_client
 from app.config import Settings
 from app.database import make_engine
 from app.errors import CatalogError, register_error_handlers
 from app.observability import configure_logging, register_metrics
+from app.routes import router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -19,7 +21,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.settings = config
         app.state.primary = make_engine(config.database_url)
         try:
-            yield
+            async with create_users_client(config) as client:
+                app.state.users_client = client
+                yield
         finally:
             app.state.primary.dispose()
 
@@ -34,6 +38,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     register_error_handlers(app)
     register_metrics(app, CollectorRegistry())
+    app.include_router(router)
 
     @app.get("/health/live", include_in_schema=False)
     def live():

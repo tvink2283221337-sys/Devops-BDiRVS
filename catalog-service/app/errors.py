@@ -5,6 +5,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
+from app.database import DATABASE_ERRORS
+
 
 class CatalogError(HTTPException):
     def __init__(self, status: int, code: str, message: str, headers: dict | None = None):
@@ -21,6 +23,13 @@ def error_response(status: int, code: str, message: str, details=None, headers=N
 
 
 def register_error_handlers(app: FastAPI) -> None:
+    async def database_error(_request: Request, error: Exception):
+        logging.getLogger(__name__).warning("Catalog database unavailable: %s", type(error).__name__)
+        return error_response(503, "DATABASE_UNAVAILABLE", "База каталога недоступна")
+
+    for exception_type in DATABASE_ERRORS:
+        app.add_exception_handler(exception_type, database_error)
+
     @app.exception_handler(HTTPException)
     async def http_error(_request: Request, error: HTTPException):
         return error_response(
