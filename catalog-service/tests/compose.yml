@@ -1,6 +1,10 @@
 x-catalog-environment: &catalog-environment
   CATALOG_DATABASE_URL: postgresql+psycopg://catalog:${CATALOG_TEST_PASSWORD:?Generate a test environment}@postgres/catalog_db
 
+x-runtime-build: &runtime-build
+  context: ..
+  target: runtime
+
 services:
   postgres:
     image: postgres:16-bookworm
@@ -16,18 +20,24 @@ services:
       retries: 30
 
   catalog:
-    build:
-      context: ..
-      target: runtime
+    build: *runtime-build
     environment: *catalog-environment
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     healthcheck:
       test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
       interval: 2s
       timeout: 4s
       retries: 15
+
+  migrate:
+    build: *runtime-build
+    environment: *catalog-environment
+    command: [alembic, upgrade, head]
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   tests:
     profiles: [test]
@@ -36,5 +46,5 @@ services:
       target: test
     environment: *catalog-environment
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully

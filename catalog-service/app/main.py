@@ -43,7 +43,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def ready(request: Request):
         try:
             with request.app.state.primary.connect() as connection:
-                connection.execute(text("SELECT 1"))
+                connection.execute(text("SELECT 1 FROM books LIMIT 1"))
         except SQLAlchemyError as error:
             raise CatalogError(503, "DATABASE_UNAVAILABLE", "База каталога недоступна") from error
         return {"status": "ok"}

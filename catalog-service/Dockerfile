@@ -6,6 +6,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt \
     && useradd --system --uid 10001 --no-create-home catalog
 COPY app/ app/
+COPY alembic.ini .
+COPY migrations/ migrations/
 
 FROM base AS test
 COPY requirements-test.txt .
