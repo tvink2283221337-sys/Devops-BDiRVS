@@ -115,6 +115,7 @@ services:
       target: test
     environment:
       <<: *catalog-environment
+      CATALOG_LOCAL_TEST: "1"
       RABBITMQ_URL: *rabbitmq-url
     depends_on:
       standby:
