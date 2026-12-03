@@ -1,0 +1,40 @@
+x-catalog-environment: &catalog-environment
+  CATALOG_DATABASE_URL: postgresql+psycopg://catalog:${CATALOG_TEST_PASSWORD:?Generate a test environment}@postgres/catalog_db
+
+services:
+  postgres:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_PASSWORD: ${CATALOG_TEST_BOOTSTRAP_PASSWORD:?Generate a test environment}
+      CATALOG_TEST_PASSWORD: ${CATALOG_TEST_PASSWORD:?Generate a test environment}
+    volumes:
+      - ./init-db.sh:/docker-entrypoint-initdb.d/10-catalog.sh:ro
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, catalog, -d, catalog_db]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  catalog:
+    build:
+      context: ..
+      target: runtime
+    environment: *catalog-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
+      interval: 2s
+      timeout: 4s
+      retries: 15
+
+  tests:
+    profiles: [test]
+    build:
+      context: ..
+      target: test
+    environment: *catalog-environment
+    depends_on:
+      postgres:
+        condition: service_healthy

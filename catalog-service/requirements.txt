@@ -1,0 +1,5 @@
+fastapi==0.165.1
+prometheus-client==0.26.0
+psycopg[binary]==3.3.9
+SQLAlchemy==2.1.9
+uvicorn==0.55.0
