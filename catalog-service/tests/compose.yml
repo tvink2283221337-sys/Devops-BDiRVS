@@ -121,3 +121,13 @@ services:
         condition: service_healthy
       consumer:
         condition: service_healthy
+
+  ui:
+    profiles: [test]
+    build:
+      context: ./ui
+    volumes:
+      - ../../frontend/catalog:/frontend/catalog:ro
+    depends_on:
+      catalog:
+        condition: service_healthy
