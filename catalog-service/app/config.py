@@ -12,6 +12,8 @@ class Settings:
     internal_api_key: str = field(default="", repr=False)
     internal_gateway_url: str = ""
     tls_ca_file: str | None = None
+    read_database_url: str | None = field(default=None, repr=False)
+    redis_url: str | None = field(default=None, repr=False)
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -24,4 +26,6 @@ class Settings:
             internal_api_key=os.getenv("INTERNAL_API_KEY", ""),
             internal_gateway_url=os.getenv("INTERNAL_GATEWAY_URL", ""),
             tls_ca_file=os.getenv("TLS_CA_FILE") or None,
+            read_database_url=os.getenv("CATALOG_READ_DATABASE_URL") or None,
+            redis_url=os.getenv("REDIS_URL") or None,
         )

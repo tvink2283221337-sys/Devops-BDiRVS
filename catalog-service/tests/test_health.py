@@ -16,7 +16,12 @@ def test_health_docs_and_metrics():
 
 
 def test_liveness_survives_database_outage():
-    config = replace(Settings.from_env(), database_url="postgresql://catalog@127.0.0.1:1/catalog_db")
+    config = replace(
+        Settings.from_env(),
+        database_url="postgresql://catalog@127.0.0.1:1/catalog_db",
+        read_database_url=None,
+        redis_url=None,
+    )
     with TestClient(create_app(config)) as client:
         assert client.get("/health/live").status_code == 200
         response = client.get("/health/ready")
