@@ -3,6 +3,8 @@ x-catalog-environment: &catalog-environment
   CATALOG_READ_DATABASE_URL: postgresql+psycopg://catalog:${CATALOG_TEST_PASSWORD:?Generate a test environment}@standby/catalog_db
   REDIS_URL: redis://:${CATALOG_TEST_REDIS_PASSWORD:?Generate a test environment}@redis:6379/0
 
+x-rabbitmq-url: &rabbitmq-url amqp://catalog_test:${CATALOG_TEST_RABBITMQ_PASSWORD:?Generate a test environment}@rabbitmq:5672/%2F
+
 x-runtime-build: &runtime-build
   context: ..
   target: runtime
@@ -49,6 +51,41 @@ services:
       timeout: 2s
       retries: 30
 
+  rabbitmq:
+    image: rabbitmq:4.3-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: catalog_test
+      RABBITMQ_DEFAULT_PASS: ${CATALOG_TEST_RABBITMQ_PASSWORD:?Generate a test environment}
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, -q, check_port_connectivity]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  consumer:
+    build: *runtime-build
+    command: [python, -m, app.consumer]
+    environment:
+      <<: *catalog-environment
+      SERVICE_NAME: catalog-consumer
+      RABBITMQ_URL: *rabbitmq-url
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "from urllib.request import urlopen; assert b'catalog_consumer_connected 1.0' in urlopen('http://127.0.0.1:8000/metrics', timeout=3).read()"
+      interval: 2s
+      timeout: 4s
+      retries: 30
+
   catalog:
     build: *runtime-build
     environment: *catalog-environment
@@ -76,9 +113,11 @@ services:
     build:
       context: ..
       target: test
-    environment: *catalog-environment
+    environment:
+      <<: *catalog-environment
+      RABBITMQ_URL: *rabbitmq-url
     depends_on:
       standby:
         condition: service_healthy
-      redis:
+      consumer:
         condition: service_healthy
