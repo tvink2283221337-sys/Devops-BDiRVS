@@ -1,0 +1,50 @@
+
+name: Service Docker Build CI
+
+on:
+  push:
+    branches:
+      - feature/devops
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-services:
+    name: Build ${{ matrix.name }} Service
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: users
+            branch: feature/users-service
+            folder: users-service
+
+          - name: catalog
+            branch: feature/catalog-service
+            folder: catalog-service
+
+    steps:
+      - name: Checkout service branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.branch }}
+          path: service-src
+
+      - name: Check Dockerfile
+        run: |
+          test -f "service-src/${{ matrix.folder }}/Dockerfile"
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            -t "library-${{ matrix.name }}:ci" \
+            "service-src/${{ matrix.folder }}"
+
+      - name: Verify Docker image
+        run: |
+          docker image inspect "library-${{ matrix.name }}:ci"
