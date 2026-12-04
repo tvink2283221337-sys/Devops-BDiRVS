@@ -6,9 +6,11 @@ on:
     branches:
       - feature/devops
       - main
+
   pull_request:
     branches:
       - main
+
   workflow_dispatch:
 
 permissions:
@@ -28,7 +30,7 @@ jobs:
 
       - name: Validate Docker Compose
         run: |
-          docker compose -f docker-compose.yml -f docker-compose.nginx.yml config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.nginx.yml config --no-interpolate --quiet
 
       - name: Check Nginx files
         run: |
