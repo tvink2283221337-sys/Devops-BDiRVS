@@ -28,15 +28,27 @@ jobs:
       - name: Check required files
         working-directory: catalog-src
         run: |
-          test -f catalog-service/Dockerfile
-          test -f catalog-service/tests/compose.yml
-          test -f catalog-service/tests/init-env.sh
-          test -f catalog-service/requirements-test.txt
+          for file in \
+            catalog-service/Dockerfile \
+            catalog-service/tests/compose.yml \
+            catalog-service/tests/init-env.ps1 \
+            catalog-service/requirements-test.txt
+          do
+            if [ ! -f "$file" ]; then
+              echo "::error::Missing file: $file"
+              exit 1
+            fi
+          done
 
       - name: Generate test environment
+        shell: pwsh
         working-directory: catalog-src
         run: |
-          bash catalog-service/tests/init-env.sh
+          & ./catalog-service/tests/init-env.ps1
+
+          if (-not (Test-Path "./catalog-service/tests/.env.catalog-tests")) {
+            throw "Test environment file was not created"
+          }
 
       - name: Validate test Docker Compose
         working-directory: catalog-src
@@ -78,11 +90,15 @@ jobs:
         if: failure()
         working-directory: catalog-src
         run: |
-          docker compose \
-            --env-file catalog-service/tests/.env.catalog-tests \
-            -f catalog-service/tests/compose.yml \
-            -p bdirvs-catalog \
-            logs --no-color --tail 100
+          if [ -f catalog-service/tests/.env.catalog-tests ]; then
+            docker compose \
+              --env-file catalog-service/tests/.env.catalog-tests \
+              -f catalog-service/tests/compose.yml \
+              -p bdirvs-catalog \
+              logs --no-color --tail 100
+          else
+            echo "Test environment was not initialized"
+          fi
 
       - name: Cleanup test containers
         if: always()
