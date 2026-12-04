@@ -1,0 +1,36 @@
+
+name: Infrastructure CI
+
+on:
+  push:
+    branches:
+      - feature/devops
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate Infrastructure
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare environment
+        run: cp .env.example .env
+
+      - name: Validate Docker Compose
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.nginx.yml config --quiet
+
+      - name: Check Nginx files
+        run: |
+          test -f nginx/conf.d/gateway.conf
+          test -f nginx/scripts/generate-certs.sh
