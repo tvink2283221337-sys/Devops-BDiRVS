@@ -1,0 +1,56 @@
+
+name: Service Tests CI
+
+on:
+  push:
+    branches:
+      - feature/devops
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  users-tests:
+    name: Test Users Service
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout Users Service
+        uses: actions/checkout@v6
+        with:
+          ref: feature/users-service
+          path: service-src
+          persist-credentials: false
+
+      - name: Check test configuration
+        working-directory: service-src/users-service
+        run: |
+          test -f Dockerfile
+          test -f requirements-test.txt
+          test -f tests/compose.yaml
+          test -f tests/test_users.py
+
+      - name: Run Users integration tests
+        working-directory: service-src/users-service
+        run: |
+          docker compose -f tests/compose.yaml up \
+            --build \
+            --abort-on-container-exit \
+            --exit-code-from pytest
+
+      - name: Show logs on failure
+        if: failure()
+        working-directory: service-src/users-service
+        run: |
+          docker compose -f tests/compose.yaml logs --no-color
+
+      - name: Cleanup containers
+        if: always()
+        working-directory: service-src/users-service
+        run: |
+          docker compose -f tests/compose.yaml down \
+            --volumes \
+            --remove-orphans
