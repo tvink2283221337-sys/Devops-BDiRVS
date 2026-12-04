@@ -25,6 +25,10 @@ def _error_response(
     )
 
 
+def internal_error_response() -> JSONResponse:
+    return _error_response(500)
+
+
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(HTTPException)
     async def handle_http_error(_request: Request, exc: HTTPException) -> JSONResponse:
@@ -38,4 +42,4 @@ def register_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     async def handle_internal_error(_request: Request, _exc: Exception) -> JSONResponse:
-        return _error_response(500)
+        return internal_error_response()
