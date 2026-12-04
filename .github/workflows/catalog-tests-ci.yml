@@ -1,0 +1,97 @@
+
+name: Catalog Tests CI
+
+on:
+  push:
+    branches:
+      - feature/devops
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  catalog-tests:
+    name: Test Catalog Service
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout Catalog Service
+        uses: actions/checkout@v6
+        with:
+          ref: feature/catalog-service
+          path: catalog-src
+          persist-credentials: false
+
+      - name: Check required files
+        working-directory: catalog-src
+        run: |
+          test -f catalog-service/Dockerfile
+          test -f catalog-service/tests/compose.yml
+          test -f catalog-service/tests/init-env.sh
+          test -f catalog-service/requirements-test.txt
+
+      - name: Generate test environment
+        working-directory: catalog-src
+        run: |
+          bash catalog-service/tests/init-env.sh
+
+      - name: Validate test Docker Compose
+        working-directory: catalog-src
+        run: |
+          docker compose \
+            --env-file catalog-service/tests/.env.catalog-tests \
+            -f catalog-service/tests/compose.yml \
+            -p bdirvs-catalog \
+            config --quiet
+
+      - name: Start Catalog infrastructure
+        working-directory: catalog-src
+        run: |
+          docker compose \
+            --env-file catalog-service/tests/.env.catalog-tests \
+            -f catalog-service/tests/compose.yml \
+            -p bdirvs-catalog \
+            up -d --build --wait catalog consumer
+
+      - name: Run Catalog tests
+        working-directory: catalog-src
+        run: |
+          docker compose \
+            --env-file catalog-service/tests/.env.catalog-tests \
+            -f catalog-service/tests/compose.yml \
+            -p bdirvs-catalog \
+            run --build --rm tests
+
+      - name: Verify database migrations
+        working-directory: catalog-src
+        run: |
+          docker compose \
+            --env-file catalog-service/tests/.env.catalog-tests \
+            -f catalog-service/tests/compose.yml \
+            -p bdirvs-catalog \
+            run --rm migrate alembic check
+
+      - name: Show logs on failure
+        if: failure()
+        working-directory: catalog-src
+        run: |
+          docker compose \
+            --env-file catalog-service/tests/.env.catalog-tests \
+            -f catalog-service/tests/compose.yml \
+            -p bdirvs-catalog \
+            logs --no-color --tail 100
+
+      - name: Cleanup test containers
+        if: always()
+        working-directory: catalog-src
+        run: |
+          if [ -f catalog-service/tests/.env.catalog-tests ]; then
+            docker compose \
+              --env-file catalog-service/tests/.env.catalog-tests \
+              -f catalog-service/tests/compose.yml \
+              -p bdirvs-catalog \
+              down --volumes --remove-orphans
+          fi
