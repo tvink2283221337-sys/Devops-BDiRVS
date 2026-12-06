@@ -1,8 +1,34 @@
-from fastapi import FastAPI
+import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
 
+from alembic.config import Config
+from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
+from fastapi import FastAPI, HTTPException, Request
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.config import lending_database_url
+from app.db import create_lending_engine
 from app.errors import register_error_handlers
 from app.logs import log_http_request, logging_lifespan
 from app.metrics import register_metrics
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    async with logging_lifespan(app):
+        config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+        app.state.schema_heads = set(ScriptDirectory.from_config(config).get_heads())
+        engine = create_lending_engine(lending_database_url()) if os.getenv("LENDING_DATABASE_URL") else None
+        app.state.engine = engine
+        try:
+            yield
+        finally:
+            if engine is not None:
+                engine.dispose()
 
 
 app = FastAPI(
@@ -10,7 +36,7 @@ app = FastAPI(
     docs_url="/lending/docs",
     openapi_url="/lending/openapi.json",
     redoc_url=None,
-    lifespan=logging_lifespan,
+    lifespan=lifespan,
 )
 register_error_handlers(app)
 register_metrics(app)
@@ -19,4 +45,22 @@ app.middleware("http")(log_http_request)
 
 @app.get("/health/live", include_in_schema=False)
 async def liveness() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.get("/health/ready", include_in_schema=False)
+def readiness(request: Request) -> dict[str, str]:
+    engine = request.app.state.engine
+    if engine is None:
+        raise HTTPException(status_code=503)
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SET LOCAL statement_timeout = '2s'"))
+            read_only = connection.scalar(text("SHOW transaction_read_only"))
+            heads = set(MigrationContext.configure(connection).get_current_heads())
+    except SQLAlchemyError:
+        raise HTTPException(status_code=503) from None
+
+    if read_only == "on" or heads != request.app.state.schema_heads:
+        raise HTTPException(status_code=503)
     return {"status": "ok"}

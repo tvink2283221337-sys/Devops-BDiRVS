@@ -32,6 +32,55 @@ curl.exe -s http://127.0.0.1:18000/metrics
 
 После проверки останови контейнер командой `docker stop lending-local`. Флаг `--rm` удалит остановленный контейнер. Образ `lending-service:local` можно использовать для повторного запуска.
 
-## Автотесты
+## Запуск с PostgreSQL 16 и миграцией
 
-Инструкция запуска pytest в отдельном контейнере и пояснения к Dockerfile находятся в [DEFENSE_NOTES.md](DEFENSE_NOTES.md).
+Для демонстрации открой PowerShell в папке `lending-service`. Команды ниже поднимают временную БД в отдельной сети Docker. API будет доступен на `127.0.0.1:18001`, чтобы его можно было запустить рядом с примером на порту 18000. PostgreSQL доступен только из контейнеров этой сети. При остановке контейнера БД демонстрационные данные удалятся.
+
+**1. Собери образ и запусти PostgreSQL.** Пароли генерируются для этого запуска. У PostgreSQL и приложения разные учётные записи.
+
+```powershell
+docker build -t lending-service:local .
+$bootstrapPassword = [guid]::NewGuid().ToString('N')
+$lendingPassword = [guid]::NewGuid().ToString('N')
+docker network create lending-demo
+docker run --rm -d --name lending-demo-db --network lending-demo -e "POSTGRES_PASSWORD=$bootstrapPassword" postgres:16.16-bookworm
+for ($attempt = 0; $attempt -lt 30; $attempt++) {
+    docker exec lending-demo-db pg_isready -q -h 127.0.0.1 -U postgres -d postgres
+    if ($LASTEXITCODE -eq 0) { break }
+    Start-Sleep -Seconds 1
+}
+if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL ещё не запустился' }
+@"
+CREATE ROLE lending_local LOGIN PASSWORD '$lendingPassword';
+CREATE DATABASE lending_db OWNER lending_local;
+REVOKE CONNECT ON DATABASE lending_db FROM PUBLIC;
+"@ | docker exec -i lending-demo-db psql -X -U postgres -d postgres -v ON_ERROR_STOP=1
+if ($LASTEXITCODE -ne 0) { throw 'Ошибка создания базы Lending' }
+```
+
+**2. Запусти API и примени миграцию.** В том же окне PowerShell передай сервису адрес его базы. Если используешь собственный пароль со специальными символами, закодируй его через `[uri]::EscapeDataString($lendingPassword)` перед подстановкой в URL.
+
+```powershell
+$env:LENDING_DATABASE_URL = "postgresql://lending_local:${lendingPassword}@lending-demo-db:5432/lending_db"
+docker run --rm -d --name lending-demo-api --network lending-demo -p 127.0.0.1:18001:8000 -e LENDING_DATABASE_URL lending-service:local
+curl.exe -i --retry 10 --retry-connrefused http://127.0.0.1:18001/health/live
+curl.exe -i http://127.0.0.1:18001/health/ready
+docker exec lending-demo-api alembic upgrade head
+docker exec lending-demo-api alembic current
+docker exec lending-demo-api alembic check
+curl.exe -i http://127.0.0.1:18001/health/ready
+```
+
+На пустой базе ожидай `live → 200` и `ready → 503`. После `upgrade head` команда `current` покажет `0001_initial (head)`, а `ready` вернёт `200` и `{"status":"ok"}`. Команда `check` сравнивает схему с моделями SQLAlchemy. В командном окружении миграцию запускают один раз перед вводом реплик в работу.
+
+**3. Выполни автотесты и заверши демонстрацию.** Тестовый контейнер использует подготовленную временную БД и код из текущей папки.
+
+```powershell
+$serviceDir = (Get-Location).Path
+docker run --rm --network lending-demo -e LENDING_DATABASE_URL -e HOME=/tmp --mount "type=bind,source=$serviceDir,target=/app,readonly" lending-service:local sh -ec 'python -m pip install --user --no-cache-dir -r requirements-dev.txt && python -m pytest -p no:cacheprovider -q'
+docker stop lending-demo-api lending-demo-db
+docker network rm lending-demo
+Remove-Item Env:LENDING_DATABASE_URL
+```
+
+Назначение таблиц, примеры ограничений и результаты проверок описаны в [заметках к защите](DEFENSE_NOTES.md#пункт-2-база-данных).

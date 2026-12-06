@@ -11,6 +11,7 @@ _HTTP_ERRORS = {
     405: ("METHOD_NOT_ALLOWED", "Метод не поддерживается"),
     422: ("VALIDATION_ERROR", "Проверьте данные запроса"),
     500: ("INTERNAL_ERROR", "Внутренняя ошибка сервиса"),
+    503: ("DATABASE_UNAVAILABLE", "База данных не готова к работе"),
 }
 
 

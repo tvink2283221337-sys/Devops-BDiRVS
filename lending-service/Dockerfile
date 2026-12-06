@@ -12,6 +12,8 @@ COPY requirements.txt ./
 RUN python -m pip install --no-cache-dir --timeout 45 -r requirements.txt
 
 COPY app/ ./app/
+COPY alembic.ini ./
+COPY migrations/ ./migrations/
 
 USER lending
 EXPOSE 8000
