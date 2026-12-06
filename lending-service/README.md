@@ -20,6 +20,16 @@ docker logs lending-local
 
 Запрос возвращает `{"status":"ok"}`. Docker меняет `starting` на `healthy` после первой успешной проверки. Swagger можно открыть по адресу `http://127.0.0.1:18000/lending/docs`.
 
+## Метрики
+
+После запроса к `/health/live` проверь вывод Prometheus.
+
+```powershell
+curl.exe -s http://127.0.0.1:18000/metrics
+```
+
+`lending_http_requests_total` показывает количество запросов по методу, шаблону маршрута и статусу. `lending_http_request_duration_seconds` показывает распределение времени обработки. В Linux-контейнере также доступны `process_cpu_seconds_total` и `process_resident_memory_bytes`. На командном стенде `/metrics` предназначен для прямого опроса по приватной сети.
+
 После проверки останови контейнер командой `docker stop lending-local`. Флаг `--rm` удалит остановленный контейнер. Образ `lending-service:local` можно использовать для повторного запуска.
 
 ## Автотесты

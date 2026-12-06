@@ -2,6 +2,7 @@ from fastapi import FastAPI
 
 from app.errors import register_error_handlers
 from app.logs import log_http_request, logging_lifespan
+from app.metrics import register_metrics
 
 
 app = FastAPI(
@@ -12,6 +13,7 @@ app = FastAPI(
     lifespan=logging_lifespan,
 )
 register_error_handlers(app)
+register_metrics(app)
 app.middleware("http")(log_http_request)
 
 

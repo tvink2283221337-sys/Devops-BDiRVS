@@ -74,11 +74,17 @@ async def log_http_request(request: Request, call_next: RequestResponseEndpoint)
     response.headers["X-Request-ID"] = request_id
     method = request.method if request.method in _HTTP_METHODS else "OTHER"
     route = getattr(request.scope.get("route"), "path", "unmatched")
+    duration_seconds = perf_counter() - started_at
+
+    metrics = getattr(request.app.state, "http_metrics", None)
+    if metrics is not None and route != "/metrics":
+        metrics.observe(method, route, response.status_code, duration_seconds)
+
     http_fields = {
         "method": method,
         "route": route,
         "status": response.status_code,
-        "duration_ms": round((perf_counter() - started_at) * 1000, 2),
+        "duration_ms": round(duration_seconds * 1000, 2),
     }
     if error_type is not None:
         http_fields["error_type"] = error_type
