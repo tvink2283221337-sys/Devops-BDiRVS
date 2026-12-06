@@ -7,6 +7,8 @@ from starlette.exceptions import HTTPException
 
 
 _HTTP_ERRORS = {
+    401: ("UNAUTHENTICATED", "Требуется действительная сессия"),
+    403: ("FORBIDDEN", "Недостаточно прав"),
     404: ("NOT_FOUND", "Ресурс не найден"),
     405: ("METHOD_NOT_ALLOWED", "Метод не поддерживается"),
     422: ("VALIDATION_ERROR", "Проверьте данные запроса"),
@@ -15,10 +17,15 @@ _HTTP_ERRORS = {
 }
 
 
+class DependencyUnavailable(HTTPException):
+    def __init__(self) -> None:
+        super().__init__(status_code=503)
+
+
 def _error_response(
-    status_code: int, *, headers: Mapping[str, str] | None = None
+    status_code: int, *, headers: Mapping[str, str] | None = None, error: tuple[str, str] | None = None
 ) -> JSONResponse:
-    code, message = _HTTP_ERRORS.get(status_code, ("HTTP_ERROR", "Ошибка HTTP"))
+    code, message = error or _HTTP_ERRORS.get(status_code, ("HTTP_ERROR", "Ошибка HTTP"))
     return JSONResponse(
         status_code=status_code,
         content={"error": {"code": code, "message": message, "details": {}}},
@@ -30,9 +37,17 @@ def internal_error_response() -> JSONResponse:
     return _error_response(500)
 
 
+def invalid_session() -> HTTPException:
+    return HTTPException(status_code=401, headers={"WWW-Authenticate": "Bearer"})
+
+
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(HTTPException)
     async def handle_http_error(_request: Request, exc: HTTPException) -> JSONResponse:
+        if isinstance(exc, DependencyUnavailable):
+            return _error_response(
+                exc.status_code, error=("DEPENDENCY_UNAVAILABLE", "Внешний сервис недоступен")
+            )
         return _error_response(exc.status_code, headers=exc.headers)
 
     @app.exception_handler(RequestValidationError)

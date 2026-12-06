@@ -10,9 +10,10 @@ from fastapi import FastAPI, HTTPException, Request
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.config import lending_database_url
+from app.config import access_token_secret, lending_database_url
 from app.db import create_lending_engine
 from app.errors import register_error_handlers
+from app.internal import create_internal_client
 from app.logs import log_http_request, logging_lifespan
 from app.metrics import register_metrics
 
@@ -22,10 +23,17 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     async with logging_lifespan(app):
         config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
         app.state.schema_heads = set(ScriptDirectory.from_config(config).get_heads())
+        app.state.access_token_secret = access_token_secret()
         engine = create_lending_engine(lending_database_url()) if os.getenv("LENDING_DATABASE_URL") else None
         app.state.engine = engine
         try:
-            yield
+            internal_client = create_internal_client()
+            app.state.internal_client = internal_client
+            try:
+                yield
+            finally:
+                if internal_client is not None:
+                    await internal_client.aclose()
         finally:
             if engine is not None:
                 engine.dispose()

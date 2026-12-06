@@ -4,6 +4,18 @@ from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import ArgumentError
 
 
+def access_token_secret() -> bytes | None:
+    if os.getenv("JWT_ALGORITHM", "HS256") != "HS256":
+        raise RuntimeError("JWT_ALGORITHM must be HS256")
+    secret = os.getenv("JWT_SECRET")
+    if secret is None:
+        return None
+    key = secret.encode("utf-8")
+    if len(key) < 32:
+        raise RuntimeError("JWT_SECRET must be at least 32 bytes")
+    return key
+
+
 def lending_database_url() -> URL:
     raw_url = os.getenv("LENDING_DATABASE_URL")
     if not raw_url:

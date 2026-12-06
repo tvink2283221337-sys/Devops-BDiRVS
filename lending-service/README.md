@@ -84,3 +84,25 @@ Remove-Item Env:LENDING_DATABASE_URL
 ```
 
 Назначение таблиц, примеры ограничений и результаты проверок описаны в [заметках к защите](DEFENSE_NOTES.md#пункт-2-база-данных).
+
+## Авторизация и внутренний Gateway
+
+Для защищённых операций Lending получает следующие переменные в окружении контейнера. Секреты должны совпадать с настройками Users и внутреннего Gateway.
+
+| Переменная | Значение |
+|---|---|
+| `JWT_SECRET` | Случайный общий секрет с Users длиной от 32 байт. |
+| `JWT_ALGORITHM` | `HS256`. |
+| `INTERNAL_GATEWAY_URL` | HTTPS-адрес внутреннего Gateway, например `https://gateway:8443` при соответствующей настройке DNS и сертификата. |
+| `INTERNAL_API_KEY` | Общий ключ для заголовка `X-Internal-Key` внутренних запросов. |
+| `TLS_CA_FILE` | Путь внутри контейнера к доверенному сертификату CA в PEM. Файл монтируется для чтения. |
+
+`require_roles()` из `app/auth.py` подключается к защищённым обработчикам FastAPI через `Depends`. Обработчик получает `Actor` с ID из проверенного JWT. Запросы к Users и Catalog выполняются через `GatewayDependency` из `app/internal.py`. Для новых операций с книгой используется `require_active_book()`, для выдачи дополнительно `require_active_reader()`. Доступ к уже сохранённой истории допускает архивное издание.
+
+Автотесты пункта 3 создают тестовые обработчики и имитируют ответы Users и Catalog в процессе pytest. Из папки `lending-service` выполни команды.
+
+```powershell
+docker build -t lending-service:local .
+$serviceDir = (Get-Location).Path
+docker run --rm -e HOME=/tmp --mount "type=bind,source=$serviceDir,target=/app,readonly" lending-service:local sh -ec 'python -m pip install --user --no-cache-dir -r requirements-dev.txt && python -m pytest -p no:cacheprovider -q tests/test_access.py'
+```
