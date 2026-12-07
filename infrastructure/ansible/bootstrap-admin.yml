@@ -1,0 +1,40 @@
+---
+- name: Bootstrap first library administrator
+  hosts: primary
+  become: true
+
+  tasks:
+    - name: Generate administrator credentials once
+      ansible.builtin.shell: |
+        umask 077
+        cat > /opt/library/apps/.admin.env <<EOF
+        ADMIN_USERNAME=admin
+        ADMIN_EMAIL=admin@example.com
+        ADMIN_PASSWORD=Aa1!$(openssl rand -hex 16)
+        EOF
+      args:
+        creates: /opt/library/apps/.admin.env
+      no_log: true
+
+    - name: Protect administrator credentials
+      ansible.builtin.file:
+        path: /opt/library/apps/.admin.env
+        owner: root
+        group: root
+        mode: '0600'
+
+    - name: Bootstrap administrator
+      ansible.builtin.shell: |
+        set -eu
+        set -a
+        . /opt/library/apps/.admin.env
+        set +a
+
+        docker compose run --rm --no-deps \
+          -e ADMIN_USERNAME \
+          -e ADMIN_EMAIL \
+          -e ADMIN_PASSWORD \
+          users python -m app.bootstrap
+      args:
+        chdir: /opt/library/apps
+      no_log: true

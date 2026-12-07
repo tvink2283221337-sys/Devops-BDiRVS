@@ -1,0 +1,20 @@
+---
+- name: Prepare distributed application deployment
+  hosts: primary:standby
+  become: true
+
+  tasks:
+    - name: Copy application Compose configuration
+      ansible.builtin.copy:
+        src: /home/vagrant/ansible/apps-compose.yml
+        dest: /opt/library/apps/compose.yml
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Validate application Compose configuration
+      ansible.builtin.command:
+        cmd: docker compose config --quiet
+        chdir: /opt/library/apps
+      changed_when: false
+      no_log: true

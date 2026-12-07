@@ -1,0 +1,121 @@
+---
+- name: Generate distributed infrastructure CA
+  hosts: primary
+  become: true
+
+  tasks:
+    - name: Create CA directory
+      ansible.builtin.file:
+        path: /opt/library/pki
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+
+    - name: Generate infrastructure CA once
+      ansible.builtin.shell: |
+        umask 077
+        openssl req -x509 -new -nodes -sha256 -days 3650 \
+          -newkey rsa:3072 \
+          -keyout /opt/library/pki/ca.key \
+          -out /opt/library/pki/ca.crt \
+          -subj "/CN=Library Infrastructure CA" \
+          -addext "basicConstraints=critical,CA:TRUE" \
+          -addext "keyUsage=critical,keyCertSign,cRLSign"
+      args:
+        creates: /opt/library/pki/ca.crt
+
+    - name: Create certificate extension configuration
+      ansible.builtin.copy:
+        dest: /opt/library/pki/server.ext
+        mode: '0644'
+        content: |
+          basicConstraints=critical,CA:FALSE
+          keyUsage=critical,digitalSignature,keyEncipherment
+          extendedKeyUsage=serverAuth
+          subjectAltName=DNS:localhost,DNS:nginx,DNS:library-vm1,DNS:library-vm2,IP:127.0.0.1,IP:192.168.56.11,IP:192.168.56.12
+
+    - name: Generate individual gateway certificates
+      ansible.builtin.shell: |
+        umask 077
+        openssl req -new -nodes -newkey rsa:2048 \
+          -keyout /opt/library/pki/{{ item }}.key \
+          -out /opt/library/pki/{{ item }}.csr \
+          -subj "/CN=library-{{ item }}"
+
+        openssl x509 -req \
+          -in /opt/library/pki/{{ item }}.csr \
+          -CA /opt/library/pki/ca.crt \
+          -CAkey /opt/library/pki/ca.key \
+          -CAcreateserial \
+          -out /opt/library/pki/{{ item }}.crt \
+          -days 365 -sha256 \
+          -extfile /opt/library/pki/server.ext
+      args:
+        creates: "/opt/library/pki/{{ item }}.crt"
+      loop:
+        - vm1
+        - vm2
+
+    - name: Read CA certificate
+      ansible.builtin.slurp:
+        src: /opt/library/pki/ca.crt
+      register: ca_certificate
+
+    - name: Read gateway certificates
+      ansible.builtin.slurp:
+        src: "/opt/library/pki/{{ item }}.crt"
+      loop:
+        - vm1
+        - vm2
+      register: gateway_certificates
+
+    - name: Read gateway private keys
+      ansible.builtin.slurp:
+        src: "/opt/library/pki/{{ item }}.key"
+      loop:
+        - vm1
+        - vm2
+      register: gateway_keys
+      no_log: true
+
+- name: Distribute TLS certificates
+  hosts: primary:standby
+  become: true
+
+  vars:
+    node_index: "{{ 0 if inventory_hostname == 'vm1' else 1 }}"
+
+  tasks:
+    - name: Create gateway certificate directory
+      ansible.builtin.file:
+        path: /opt/library/apps/certs
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Install trusted CA certificate
+      ansible.builtin.copy:
+        content: "{{ hostvars['vm1']['ca_certificate']['content'] | b64decode }}"
+        dest: /opt/library/apps/certs/local-ca.crt
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Install gateway certificate
+      ansible.builtin.copy:
+        content: "{{ hostvars['vm1']['gateway_certificates']['results'][node_index | int]['content'] | b64decode }}"
+        dest: /opt/library/apps/certs/server.crt
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Install gateway private key
+      ansible.builtin.copy:
+        content: "{{ hostvars['vm1']['gateway_keys']['results'][node_index | int]['content'] | b64decode }}"
+        dest: /opt/library/apps/certs/server.key
+        owner: root
+        group: root
+        mode: '0600'
+      no_log: true

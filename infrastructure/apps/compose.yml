@@ -1,0 +1,51 @@
+services:
+  users:
+    image: ghcr.io/tvink2283221337-sys/devops-users:${IMAGE_TAG}
+    restart: unless-stopped
+    environment:
+      USERS_DATABASE_URL: "postgresql+psycopg://${USERS_DB_USER}:${USERS_DB_PASSWORD}@${PRIMARY_HOST}:5432/users_db"
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ALGORITHM: HS256
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY}
+    ports:
+      - "${NODE_IP}:8001:8000"
+
+  catalog:
+    image: ghcr.io/tvink2283221337-sys/devops-catalog:${IMAGE_TAG}
+    restart: unless-stopped
+    environment:
+      CATALOG_DATABASE_URL: "postgresql+psycopg://${CATALOG_DB_USER}:${CATALOG_DB_PASSWORD}@${PRIMARY_HOST}:5432/catalog_db"
+      CATALOG_READ_DATABASE_URL: "postgresql+psycopg://${CATALOG_DB_USER}:${CATALOG_DB_PASSWORD}@${STANDBY_HOST}:5432/catalog_db"
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ALGORITHM: HS256
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY}
+      REDIS_URL: "redis://:${REDIS_PASSWORD}@${MIDDLEWARE_HOST}:6379/0"
+      RABBITMQ_URL: "amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@${MIDDLEWARE_HOST}:5672/"
+      INTERNAL_GATEWAY_URL: "https://${NODE_IP}:8443"
+      TLS_CA_FILE: /etc/ssl/certs/internal-nginx.crt
+    volumes:
+      - ./certs/local-ca.crt:/etc/ssl/certs/internal-nginx.crt:ro
+    ports:
+      - "${NODE_IP}:8002:8000"
+
+  lending:
+    image: ghcr.io/tvink2283221337-sys/devops-lending:${IMAGE_TAG}
+    restart: unless-stopped
+    environment:
+      LENDING_DATABASE_URL: "postgresql+psycopg://${LENDING_DB_USER}:${LENDING_DB_PASSWORD}@${PRIMARY_HOST}:5432/lending_db"
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ALGORITHM: HS256
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY}
+      RABBITMQ_URL: "amqp://${RABBITMQ_DEFAULT_USER}:${RABBITMQ_DEFAULT_PASS}@${MIDDLEWARE_HOST}:5672/"
+      INTERNAL_GATEWAY_URL: "https://${NODE_IP}:8443"
+      TLS_CA_FILE: /etc/ssl/certs/internal-nginx.crt
+    volumes:
+      - ./certs/local-ca.crt:/etc/ssl/certs/internal-nginx.crt:ro
+    ports:
+      - "${NODE_IP}:8003:8000"
+
+  frontend:
+    image: ghcr.io/tvink2283221337-sys/devops-frontend:${IMAGE_TAG}
+    restart: unless-stopped
+    ports:
+      - "${NODE_IP}:8081:80"

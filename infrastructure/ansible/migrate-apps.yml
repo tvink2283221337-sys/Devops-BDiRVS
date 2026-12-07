@@ -1,0 +1,26 @@
+---
+- name: Apply library database migrations
+  hosts: primary
+  become: true
+
+  tasks:
+    - name: Apply database migrations sequentially
+      ansible.builtin.command:
+        argv:
+          - docker
+          - compose
+          - run
+          - --rm
+          - --no-deps
+          - "{{ item }}"
+          - alembic
+          - upgrade
+          - head
+        chdir: /opt/library/apps
+      loop:
+        - users
+        - catalog
+        - lending
+      register: migration_result
+      changed_when: "'Running upgrade' in migration_result.stderr"
+      no_log: true
