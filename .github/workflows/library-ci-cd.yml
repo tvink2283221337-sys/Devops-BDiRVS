@@ -1,0 +1,161 @@
+name: Library integration CI and image delivery
+
+on:
+  push:
+    branches:
+      - feature/devops
+      - main
+    paths:
+      - '.github/workflows/library-ci-cd.yml'
+      - 'docker-compose.yml'
+      - 'docker-compose.nginx.yml'
+      - '.env.example'
+      - 'nginx/**'
+      - 'database/**'
+      - 'scripts/ci/**'
+      - 'docs/CI_CD_STAGE2.md'
+  pull_request:
+    branches:
+      - feature/devops
+      - main
+  workflow_dispatch:
+
+# No production credentials are needed for CI. Only image publication gets write access.
+permissions:
+  contents: read
+
+concurrency:
+  group: library-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  integration:
+    name: Compose build + full library smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout DevOps configuration
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Checkout source branches into temporary worktrees
+        run: bash scripts/ci/prepare-sources.sh
+
+      - name: Create CI-only environment (never committed)
+        run: python3 scripts/ci/generate-env.py
+
+      - name: Generate private CI TLS certificate and CA
+        run: |
+          docker run --rm \
+            -v "$PWD/nginx/certs:/certs" \
+            -v "$PWD/nginx/scripts/generate-certs.sh:/generate-certs.sh:ro" \
+            alpine:3.20 sh /generate-certs.sh
+
+      - name: Validate Docker Compose configuration
+        run: docker compose -f docker-compose.yml -f docker-compose.nginx.yml config --quiet
+
+      - name: Build all application images
+        run: docker compose -f docker-compose.yml build users catalog lending
+
+      - name: Start test infrastructure
+        run: docker compose -f docker-compose.yml -f docker-compose.nginx.yml up -d --wait postgres redis rabbitmq
+
+      - name: Run database migrations
+        run: |
+          set -euo pipefail
+          for service in users catalog lending; do
+            docker compose -f docker-compose.yml run --rm --no-deps "$service" alembic upgrade head
+          done
+
+      - name: Bootstrap first administrator before opening gateway
+        run: |
+          set -euo pipefail
+          set -a
+          source .env
+          set +a
+          docker compose -f docker-compose.yml run --rm --no-deps \
+            -e ADMIN_USERNAME -e ADMIN_EMAIL -e ADMIN_PASSWORD \
+            users python -m app.bootstrap
+
+      - name: Start API services and HTTPS gateway
+        run: docker compose -f docker-compose.yml -f docker-compose.nginx.yml up -d --wait users catalog lending nginx
+
+      - name: Run complete integration smoke test
+        run: |
+          set -euo pipefail
+          set -a
+          source .env
+          set +a
+          python3 scripts/ci/smoke.py
+
+      - name: Show container diagnostics if a step fails
+        if: failure()
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.nginx.yml ps || true
+          docker compose -f docker-compose.yml -f docker-compose.nginx.yml \
+            logs --no-color --tail=70 users catalog lending nginx postgres redis rabbitmq || true
+
+      - name: Stop isolated CI containers
+        if: always()
+        run: docker compose -f docker-compose.yml -f docker-compose.nginx.yml down || true
+
+  publish:
+    name: Publish ${{ matrix.name }} image to GHCR
+    needs: integration
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/feature/devops' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: users
+            source_dir: users-service
+          - name: catalog
+            source_dir: catalog-service
+          - name: lending
+            source_dir: lending-service
+    steps:
+      - name: Checkout DevOps configuration
+        uses: actions/checkout@v4
+
+      - name: Checkout the 3 service branches
+        run: bash scripts/ci/prepare-sources.sh
+
+      - name: Set version from the actual service commit
+        id: image
+        shell: bash
+        run: |
+          set -euo pipefail
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          sha="$(git -C ".integration/${{ matrix.name }}" rev-parse --short=12 HEAD)"
+          echo "name=ghcr.io/${owner}/devops-${{ matrix.name }}" >> "$GITHUB_OUTPUT"
+          echo "tag=sha-${sha}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Authenticate with GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push tested image
+        uses: docker/build-push-action@v6
+        with:
+          context: .integration/${{ matrix.name }}/${{ matrix.source_dir }}
+          push: true
+          tags: |
+            ${{ steps.image.outputs.name }}:${{ steps.image.outputs.tag }}
+            ${{ steps.image.outputs.name }}:devops-latest
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
