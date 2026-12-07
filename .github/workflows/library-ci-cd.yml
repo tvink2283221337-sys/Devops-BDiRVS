@@ -84,6 +84,12 @@ jobs:
           fi
           echo "PostgreSQL TCP endpoint is ready"
 
+      # The GitHub runner gets a fresh volume and might not have any
+      # database/init scripts in the tracked checkout. Create its roles/DBs
+      # explicitly and only in this disposable CI environment.
+      - name: Create isolated CI PostgreSQL users and databases
+        run: bash scripts/ci/bootstrap-databases.sh
+
       - name: Check service database credentials with useful errors
         shell: bash
         run: |
