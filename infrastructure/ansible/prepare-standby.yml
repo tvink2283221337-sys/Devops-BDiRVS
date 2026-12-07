@@ -1,0 +1,42 @@
+---
+- name: Prepare PostgreSQL Standby credentials
+  hosts: standby
+  become: true
+
+  tasks:
+    - name: Create standby directory
+      ansible.builtin.file:
+        path: /opt/library/postgres-standby
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+
+    - name: Determine PostgreSQL container user ID
+      ansible.builtin.command:
+        argv:
+          - docker
+          - run
+          - --rm
+          - postgres:16
+          - id
+          - -u
+          - postgres
+      register: postgres_uid
+      changed_when: false
+
+    - name: Create replication password file once
+      ansible.builtin.shell: |
+        set -eu
+        password=$(cat /home/vagrant/.library_replication_password)
+        printf '192.168.56.11:5432:replication:library_replicator:%s\n' "$password" > /opt/library/postgres-standby/.pgpass
+      args:
+        creates: /opt/library/postgres-standby/.pgpass
+      no_log: true
+
+    - name: Secure PostgreSQL password file
+      ansible.builtin.file:
+        path: /opt/library/postgres-standby/.pgpass
+        owner: "{{ postgres_uid.stdout }}"
+        group: "{{ postgres_uid.stdout }}"
+        mode: '0600'

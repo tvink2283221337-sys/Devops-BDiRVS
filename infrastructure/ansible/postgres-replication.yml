@@ -1,0 +1,58 @@
+---
+- name: Configure PostgreSQL Primary replication
+  hosts: primary
+  become: true
+
+  tasks:
+    - name: Generate replication password once
+      ansible.builtin.shell: |
+        umask 077
+        openssl rand -hex 32 > /opt/library/postgres-primary/.replication-password
+      args:
+        creates: /opt/library/postgres-primary/.replication-password
+      no_log: true
+
+    - name: Create replication role if missing
+      ansible.builtin.shell: |
+        set -euo pipefail
+        count=$(docker exec postgres-primary-postgres-1 psql -U postgres -d postgres -Atqc "SELECT count(*) FROM pg_roles WHERE rolname = 'library_replicator'")
+        if [ "$count" = "0" ]; then
+          password=$(cat /opt/library/postgres-primary/.replication-password)
+          printf "CREATE ROLE library_replicator WITH LOGIN REPLICATION PASSWORD '%s';\n" "$password" | docker exec -i postgres-primary-postgres-1 psql -U postgres -d postgres -v ON_ERROR_STOP=1
+          echo role_created
+        fi
+      args:
+        executable: /bin/bash
+      register: replication_role
+      changed_when: "'role_created' in replication_role.stdout"
+      no_log: true
+
+    - name: Allow replication from VM2 only
+      ansible.builtin.shell: |
+        docker exec -u postgres postgres-primary-postgres-1 sh -c '
+          conf="$PGDATA/pg_hba.conf"
+          rule="host replication library_replicator 192.168.56.12/32 scram-sha-256"
+          if grep -Fxq "$rule" "$conf"; then
+            echo hba_exists
+          else
+            printf "%s\n" "$rule" >> "$conf"
+            echo hba_added
+          fi
+        '
+      register: hba_result
+      changed_when: "'hba_added' in hba_result.stdout"
+
+    - name: Reload PostgreSQL authentication settings
+      ansible.builtin.command:
+        argv:
+          - docker
+          - exec
+          - postgres-primary-postgres-1
+          - psql
+          - -U
+          - postgres
+          - -d
+          - postgres
+          - -c
+          - SELECT pg_reload_conf();
+      when: "'hba_added' in hba_result.stdout"
