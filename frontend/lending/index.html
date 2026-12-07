@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Брони и выдачи · Библиотека</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="./lending.css">
+</head>
+<body class="lending">
+  <header>
+    <a class="brand" href="/">Библиотека</a>
+    <nav id="site-nav" aria-label="Основная навигация"></nav>
+  </header>
+  <main>
+    <p id="notice" class="notice" role="status" hidden></p>
+    <section id="sign-in" class="panel" aria-labelledby="sign-in-title">
+      <h1 id="sign-in-title">Брони и выдачи</h1>
+      <p id="session-state" role="status">Проверяем сессию…</p>
+      <a id="sign-in-link" class="primary" href="/users/index.html#login" hidden>Войти в библиотеку</a>
+    </section>
+    <div id="workspace" class="lending-workspace" hidden>
+      <aside class="lending-sidebar">
+        <p id="account-name" class="lending-account"></p>
+        <p id="account-role" class="lending-muted"></p>
+        <nav id="sections" aria-label="Разделы Lending"></nav>
+      </aside>
+      <section class="lending-content" aria-labelledby="view-title">
+        <div class="lending-heading">
+          <h1 id="view-title" tabindex="-1"></h1>
+          <button id="view-action" type="button" hidden></button>
+        </div>
+        <form id="filters" class="lending-filters" aria-label="Фильтры списка" hidden>
+          <div id="filter-fields"></div>
+          <div class="actions">
+            <button type="submit">Найти</button>
+            <button id="reset-filters" class="secondary" type="button">Сбросить</button>
+          </div>
+        </form>
+        <p id="list-state" class="lending-state" role="status" aria-live="polite"></p>
+        <button id="reload-list" class="secondary" type="button" hidden>Повторить загрузку</button>
+        <div id="table-frame" class="lending-table-frame" tabindex="0" role="region" aria-label="Результаты" hidden>
+          <table id="results" role="table">
+            <thead role="rowgroup"><tr id="columns" role="row"></tr></thead>
+            <tbody id="rows" role="rowgroup"></tbody>
+          </table>
+        </div>
+        <nav id="pagination" aria-label="Страницы списка" hidden>
+          <button id="prev-page" class="secondary" type="button">Назад</button>
+          <span id="page-count"></span>
+          <button id="next-page" class="secondary" type="button">Далее</button>
+        </nav>
+      </section>
+    </div>
+  </main>
+  <dialog id="action-dialog" aria-labelledby="action-title">
+    <h2 id="action-title"></h2>
+    <p id="action-context" class="lending-muted" hidden></p>
+    <form id="action-form">
+      <div id="action-fields"></div>
+      <p id="action-error" class="notice error" role="alert" hidden></p>
+      <div class="actions">
+        <button id="submit-action" type="submit"></button>
+        <button id="close-action" class="secondary" type="button">Закрыть</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="./lending.js"></script>
+</body>
+</html>
