@@ -1,0 +1,20 @@
+# Add alongside docker-compose.yml and docker-compose.nginx.yml.
+services:
+  frontend:
+    build:
+      context: ./frontend
+    image: devops-frontend:local
+    restart: unless-stopped
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:80/_frontend/health | grep -q '^frontend-ok$'"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  nginx:
+    depends_on:
+      frontend:
+        condition: service_healthy

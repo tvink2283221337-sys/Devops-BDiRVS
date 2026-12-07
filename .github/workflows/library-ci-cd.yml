@@ -3,7 +3,7 @@ name: Library integration CI and image delivery
 on:
   push:
     branches:
-      - feature/devops
+      - integration
       - main
     paths:
       - '.github/workflows/library-ci-cd.yml'
@@ -13,10 +13,16 @@ on:
       - 'nginx/**'
       - 'database/**'
       - 'scripts/ci/**'
+      - 'users-service/**'
+      - 'catalog-service/**'
+      - 'lending-service/**'
+      - 'frontend/**'
+      - 'docker-compose.frontend.yml'
+      - 'docker-compose.workers.yml'
       - 'docs/CI_CD_STAGE2.md'
   pull_request:
     branches:
-      - feature/devops
+      - integration
       - main
   workflow_dispatch:
 
@@ -39,8 +45,6 @@ jobs:
         with:
           persist-credentials: true
 
-      - name: Checkout source branches into temporary worktrees
-        run: bash scripts/ci/prepare-sources.sh
 
       - name: Create CI-only environment (never committed)
         run: python3 scripts/ci/generate-env.py
@@ -53,13 +57,13 @@ jobs:
             alpine:3.20 sh /generate-certs.sh
 
       - name: Validate Docker Compose configuration
-        run: docker compose -f docker-compose.yml -f docker-compose.nginx.yml config --quiet
+        run: docker compose -f docker-compose.yml -f docker-compose.workers.yml -f docker-compose.frontend.yml -f docker-compose.nginx.yml config --quiet
 
       - name: Build all application images
-        run: docker compose -f docker-compose.yml build users catalog lending
+        run: docker compose -f docker-compose.yml -f docker-compose.frontend.yml build users catalog lending frontend
 
       - name: Start test infrastructure
-        run: docker compose -f docker-compose.yml -f docker-compose.nginx.yml up -d --wait postgres redis rabbitmq
+        run: docker compose -f docker-compose.yml -f docker-compose.workers.yml -f docker-compose.frontend.yml -f docker-compose.nginx.yml up -d --wait postgres redis rabbitmq
 
       - name: Wait for PostgreSQL initialization to finish
         shell: bash
@@ -131,7 +135,7 @@ jobs:
             users python -m app.bootstrap
 
       - name: Start API services and HTTPS gateway
-        run: docker compose -f docker-compose.yml -f docker-compose.nginx.yml up -d --wait users catalog lending nginx
+        run: docker compose -f docker-compose.yml -f docker-compose.workers.yml -f docker-compose.frontend.yml -f docker-compose.nginx.yml up -d --wait users catalog lending outbox-publisher catalog-consumer lending-maintenance frontend nginx
 
       - name: Run complete integration smoke test
         run: |
@@ -141,21 +145,28 @@ jobs:
           set +a
           python3 scripts/ci/smoke.py
 
+      - name: Check reservation and RabbitMQ stock events
+        run: |
+          set -euo pipefail
+          set -a
+          source .env
+          set +a
+          python3 scripts/ci/booking_stock.py
       - name: Show container diagnostics if a step fails
         if: failure()
         run: |
-          docker compose -f docker-compose.yml -f docker-compose.nginx.yml ps || true
-          docker compose -f docker-compose.yml -f docker-compose.nginx.yml \
-            logs --no-color --tail=70 users catalog lending nginx postgres redis rabbitmq || true
+          docker compose -f docker-compose.yml -f docker-compose.workers.yml -f docker-compose.frontend.yml -f docker-compose.nginx.yml ps || true
+          docker compose -f docker-compose.yml -f docker-compose.workers.yml -f docker-compose.frontend.yml -f docker-compose.nginx.yml \
+            logs --no-color --tail=70 users catalog lending outbox-publisher catalog-consumer lending-maintenance frontend nginx postgres redis rabbitmq || true
 
       - name: Stop isolated CI containers
         if: always()
-        run: docker compose -f docker-compose.yml -f docker-compose.nginx.yml down || true
+        run: docker compose -f docker-compose.yml -f docker-compose.workers.yml -f docker-compose.frontend.yml -f docker-compose.nginx.yml down || true
 
   publish:
     name: Publish ${{ matrix.name }} image to GHCR
     needs: integration
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/feature/devops' || github.ref == 'refs/heads/main')
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/integration' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -171,20 +182,20 @@ jobs:
             source_dir: catalog-service
           - name: lending
             source_dir: lending-service
+          - name: frontend
+            source_dir: frontend
     steps:
       - name: Checkout DevOps configuration
         uses: actions/checkout@v4
 
-      - name: Checkout the 3 service branches
-        run: bash scripts/ci/prepare-sources.sh
 
-      - name: Set version from the actual service commit
+      - name: Set version from the integrated repository commit
         id: image
         shell: bash
         run: |
           set -euo pipefail
           owner="${GITHUB_REPOSITORY_OWNER,,}"
-          sha="$(git -C ".integration/${{ matrix.name }}" rev-parse --short=12 HEAD)"
+          sha="${GITHUB_SHA:0:12}"
           echo "name=ghcr.io/${owner}/devops-${{ matrix.name }}" >> "$GITHUB_OUTPUT"
           echo "tag=sha-${sha}" >> "$GITHUB_OUTPUT"
 
@@ -201,7 +212,7 @@ jobs:
       - name: Build and push tested image
         uses: docker/build-push-action@v6
         with:
-          context: .integration/${{ matrix.name }}/${{ matrix.source_dir }}
+          context: ${{ matrix.source_dir }}
           push: true
           tags: |
             ${{ steps.image.outputs.name }}:${{ steps.image.outputs.tag }}

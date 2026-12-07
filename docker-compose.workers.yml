@@ -1,0 +1,27 @@
+services:
+  outbox-publisher:
+    extends:
+      file: docker-compose.yml
+      service: lending
+    command: ["python", "-m", "app.publisher"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["NONE"]
+
+  catalog-consumer:
+    extends:
+      file: docker-compose.yml
+      service: catalog
+    command: ["python", "-m", "app.consumer"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["NONE"]
+
+  lending-maintenance:
+    extends:
+      file: docker-compose.yml
+      service: lending
+    command: ["python", "-m", "app.maintenance"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["NONE"]

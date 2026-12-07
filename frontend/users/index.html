@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111c2d"><title>Аккаунт — Library Hub</title><link rel="stylesheet" href="/assets/app.css"><script src="/assets/app.js" defer></script></head>
+<body data-page="users">
+  <header id="site-header"></header>
+  <main class="container page">
+    <section class="page-title"><span class="eyebrow">USERS SERVICE</span><h1>Личный кабинет</h1><p>Вход в библиотеку и управление профилем.</p></section>
+    <section id="auth-forms" class="auth-grid">
+      <article class="panel"><span class="eyebrow">С ВОЗВРАЩЕНИЕМ</span><h2>Вход</h2><p class="muted">Войдите, чтобы бронировать книги и просматривать выдачи.</p>
+        <form id="login-form" class="form-stack">
+          <label>Имя пользователя <input name="username" required minlength="3" maxlength="64" autocomplete="username" placeholder="libraryadmin"></label>
+          <label>Пароль <input name="password" type="password" required minlength="8" maxlength="128" autocomplete="current-password" placeholder="••••••••"></label>
+          <button class="btn primary" type="submit">Войти в библиотеку</button>
+        </form>
+      </article>
+      <article class="panel"><span class="eyebrow">НОВЫЙ ЧИТАТЕЛЬ</span><h2>Регистрация</h2><p class="muted">Создайте учётную запись читателя.</p>
+        <form id="register-form" class="form-stack">
+          <div class="two-col"><label>Имя <input name="first_name" required maxlength="100" placeholder="Алия"></label><label>Фамилия <input name="last_name" required maxlength="100" placeholder="Садыкова"></label></div>
+          <label>Логин <input name="username" required minlength="3" maxlength="64" autocomplete="username" placeholder="aliya_reader"></label>
+          <label>Электронная почта <input name="email" type="email" required maxlength="254" autocomplete="email" placeholder="reader@example.com"></label>
+          <label>Пароль <input name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></label>
+          <button type="submit" class="btn outline">Создать аккаунт</button>
+        </form>
+      </article>
+    </section>
+    <section id="profile-panel" class="panel" hidden>
+      <span class="eyebrow">ПРОФИЛЬ ПОЛЬЗОВАТЕЛЯ</span><h2>Мой аккаунт</h2><div id="profile-details"></div>
+      <div class="actions"><a class="btn primary" href="/catalog/index.html">Перейти к книгам</a><a class="btn ghost" href="/lending/index.html">Мои бронирования</a></div>
+    </section>
+  </main>
+  <footer id="site-footer"></footer><div id="toast-region" role="status" aria-live="polite"></div>
+</body></html>

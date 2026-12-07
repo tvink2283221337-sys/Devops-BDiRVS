@@ -1,0 +1,27 @@
+name: library-users-tests
+services:
+  postgres:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_DB: users_db
+      POSTGRES_USER: users_test
+      POSTGRES_PASSWORD: disposable-test-only
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U users_test -d users_db"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+  pytest:
+    build: ..
+    working_dir: /suite
+    environment:
+      USERS_TEST_DATABASE_URL: postgresql://users_test:disposable-test-only@postgres/users_db
+      PYTHONPATH: /tmp/test-deps:/suite
+    volumes:
+      - ..:/suite:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["sh", "-ec", "pip install --disable-pip-version-check --no-cache-dir --target /tmp/test-deps -r requirements-test.txt && python -m pytest -p no:cacheprovider -q tests"]

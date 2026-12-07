@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111c2d">
+  <title>Library Hub — электронная библиотека</title>
+  <link rel="stylesheet" href="/assets/app.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body data-page="home">
+  <header id="site-header"></header>
+  <main class="container">
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">ЕДИНАЯ БИБЛИОТЕЧНАЯ СИСТЕМА</span>
+        <h1>Книги, которые всегда <em>под рукой.</em></h1>
+        <p class="lead">Один сервис для поиска книг, бронирования, учёта экземпляров и управления выдачей. Входите, выбирайте и отслеживайте свои книги.</p>
+        <div class="actions"><a href="/catalog/index.html" class="btn primary">Смотреть каталог <span aria-hidden="true">↗</span></a><a href="/users/index.html" class="btn ghost">Войти в аккаунт</a></div>
+      </div>
+      <div class="hero-aside" aria-hidden="true"><div class="book-shape b1"></div><div class="book-shape b2"></div><div class="book-shape b3"></div><div class="shelf"></div></div>
+    </section>
+    <section class="section"><div class="section-heading"><div><span class="eyebrow">ВОЗМОЖНОСТИ</span><h2>Всё в одном месте</h2></div></div>
+      <div class="feature-grid">
+        <a href="/users/index.html" class="feature"><span class="feature-symbol">01</span><h3>Личный кабинет</h3><p>Вход, регистрация и данные вашей учётной записи.</p><span class="feature-link">Перейти →</span></a>
+        <a href="/catalog/index.html" class="feature"><span class="feature-symbol">02</span><h3>Каталог книг</h3><p>Поиск по названию, автору и сведения о наличии.</p><span class="feature-link">Открыть каталог →</span></a>
+        <a href="/lending/index.html" class="feature"><span class="feature-symbol">03</span><h3>Бронь и выдача</h3><p>Бронирование, экземпляры, возвраты и статус книг.</p><span class="feature-link">Мои книги →</span></a>
+      </div>
+    </section>
+    <section class="section narrow"><div class="paper-note"><strong>Данные из трёх микросервисов</strong><p>Users отвечает за аккаунты, Catalog — за книги и доступный остаток, Lending — за бронирования, экземпляры и выдачу. Синхронизация остатков осуществляется через RabbitMQ.</p></div></section>
+  </main>
+  <footer id="site-footer"></footer>
+  <div id="toast-region" role="status" aria-live="polite"></div>
+</body>
+</html>

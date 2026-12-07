@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111c2d"><title>Бронирование и выдача — Library Hub</title><link rel="stylesheet" href="/assets/app.css"><script src="/assets/app.js" defer></script></head>
+<body data-page="lending">
+  <header id="site-header"></header>
+  <main class="container page">
+    <section class="page-title"><span class="eyebrow">LENDING SERVICE</span><h1>Мои книги и выдачи</h1><p>Отслеживайте бронь, выдачу и возвраты. Сотрудникам доступны операции с экземплярами.</p></section>
+    <div id="lending-login-required" class="panel prominent"><h2>Нужен вход в библиотеку</h2><p class="muted">Для просмотра бронирований и выдач необходимо авторизоваться.</p><a href="/users/index.html" class="btn primary">Войти</a></div>
+    <div id="lending-content" hidden>
+      <section class="section"><div class="section-heading"><div><span class="eyebrow">БРОНИРОВАНИЯ</span><h2 id="reservation-heading">Мои бронирования</h2></div><button type="button" class="btn ghost" id="reservations-refresh">Обновить</button></div>
+        <div id="reservations-list" class="list-stack"></div>
+      </section>
+      <section class="section" id="reserve-section"><div class="panel narrow"><span class="eyebrow">НОВАЯ БРОНЬ</span><h2>Забронировать книгу</h2><form id="reservation-create-form" class="inline-form"><label>ID книги <input type="number" name="book_id" min="1" required placeholder="Например, 1"></label><button type="submit" class="btn primary">Забронировать</button></form><p class="muted tiny">ID можно найти в карточке книги в каталоге.</p></div></section>
+      <section class="section"><div class="section-heading"><div><span class="eyebrow">УЧЁТ ВЫДАЧ</span><h2 id="loan-heading">Мои выдачи</h2></div><button type="button" class="btn ghost" id="loans-refresh">Обновить</button></div><div id="loans-list" class="list-stack"></div></section>
+      <section class="section" id="lending-staff" hidden>
+        <div class="section-heading"><div><span class="eyebrow">ПАНЕЛЬ СОТРУДНИКА</span><h2>Операции с экземплярами</h2></div></div>
+        <div class="staff-grid">
+          <article class="panel"><h3>Добавить экземпляры</h3><form id="copies-create-form" class="form-stack"><label>ID книги <input name="book_id" type="number" min="1" required></label><div class="two-col"><label>Количество <input name="quantity" type="number" min="1" max="1000" value="1" required></label><label>Состояние <select name="condition"><option value="good">Хорошее</option><option value="new">Новое</option><option value="fair">Удовлетворительное</option><option value="damaged">Повреждённое</option></select></label></div><button type="submit" class="btn primary">Зарегистрировать</button></form></article>
+          <article class="panel"><h3>Выдать книгу</h3><form id="loan-create-form" class="form-stack"><div class="two-col"><label>ID читателя <input name="reader_id" type="number" min="1" required></label><label>ID экземпляра <input name="copy_id" type="number" min="1" required></label></div><label>ID брони (если есть) <input name="reservation_id" type="number" min="1"></label><button type="submit" class="btn primary">Оформить выдачу</button></form></article>
+          <article class="panel"><h3>Принять возврат</h3><form id="loan-return-form" class="form-stack"><label>ID выдачи <input name="loan_id" type="number" min="1" required></label><label>Состояние книги <select name="condition"><option value="good">Хорошее</option><option value="new">Новое</option><option value="fair">Удовлетворительное</option><option value="damaged">Повреждённое</option></select></label><label>Комментарий <textarea name="note" rows="2" placeholder="Необязательно"></textarea></label><button type="submit" class="btn primary">Принять книгу</button></form></article>
+        </div>
+        <div class="section-heading spaced"><div><span class="eyebrow">ФИЗИЧЕСКИЙ ФОНД</span><h3>Экземпляры</h3></div><button type="button" id="copies-refresh" class="btn ghost">Обновить список</button></div><div id="copies-list" class="list-stack"></div>
+      </section>
+    </div>
+  </main>
+  <footer id="site-footer"></footer><div id="toast-region" role="status" aria-live="polite"></div>
+</body></html>

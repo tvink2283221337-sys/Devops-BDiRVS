@@ -1,0 +1,134 @@
+x-catalog-environment: &catalog-environment
+  CATALOG_DATABASE_URL: postgresql+psycopg://catalog:${CATALOG_TEST_PASSWORD:?Generate a test environment}@postgres/catalog_db
+  CATALOG_READ_DATABASE_URL: postgresql+psycopg://catalog:${CATALOG_TEST_PASSWORD:?Generate a test environment}@standby/catalog_db
+  REDIS_URL: redis://:${CATALOG_TEST_REDIS_PASSWORD:?Generate a test environment}@redis:6379/0
+
+x-rabbitmq-url: &rabbitmq-url amqp://catalog_test:${CATALOG_TEST_RABBITMQ_PASSWORD:?Generate a test environment}@rabbitmq:5672/%2F
+
+x-runtime-build: &runtime-build
+  context: ..
+  target: runtime
+
+services:
+  postgres:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_PASSWORD: ${CATALOG_TEST_BOOTSTRAP_PASSWORD:?Generate a test environment}
+      CATALOG_TEST_PASSWORD: ${CATALOG_TEST_PASSWORD:?Generate a test environment}
+      CATALOG_TEST_REPLICA_PASSWORD: ${CATALOG_TEST_REPLICA_PASSWORD:?Generate a test environment}
+    volumes:
+      - ./init-db.sh:/docker-entrypoint-initdb.d/10-catalog.sh:ro
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, catalog, -d, catalog_db]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  standby:
+    image: postgres:16-bookworm
+    environment:
+      PGPASSWORD: ${CATALOG_TEST_REPLICA_PASSWORD:?Generate a test environment}
+    volumes:
+      - ./start-standby.sh:/start-standby.sh:ro
+    entrypoint: [sh, /start-standby.sh]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, catalog, -d, catalog_db]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  redis:
+    image: redis:7.4-alpine
+    environment:
+      REDIS_PASSWORD: ${CATALOG_TEST_REDIS_PASSWORD:?Generate a test environment}
+    command: [redis-server, --requirepass, "${CATALOG_TEST_REDIS_PASSWORD:?Generate a test environment}"]
+    healthcheck:
+      test: [CMD-SHELL, "REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  rabbitmq:
+    image: rabbitmq:4.3-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: catalog_test
+      RABBITMQ_DEFAULT_PASS: ${CATALOG_TEST_RABBITMQ_PASSWORD:?Generate a test environment}
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, -q, check_port_connectivity]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  consumer:
+    build: *runtime-build
+    command: [python, -m, app.consumer]
+    environment:
+      <<: *catalog-environment
+      SERVICE_NAME: catalog-consumer
+      RABBITMQ_URL: *rabbitmq-url
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "from urllib.request import urlopen; assert b'catalog_consumer_connected 1.0' in urlopen('http://127.0.0.1:8000/metrics', timeout=3).read()"
+      interval: 2s
+      timeout: 4s
+      retries: 30
+
+  catalog:
+    build: *runtime-build
+    environment: *catalog-environment
+    depends_on:
+      standby:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
+      interval: 2s
+      timeout: 4s
+      retries: 15
+
+  migrate:
+    build: *runtime-build
+    environment: *catalog-environment
+    command: [alembic, upgrade, head]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  tests:
+    profiles: [test]
+    build:
+      context: ..
+      target: test
+    environment:
+      <<: *catalog-environment
+      CATALOG_LOCAL_TEST: "1"
+      RABBITMQ_URL: *rabbitmq-url
+    depends_on:
+      standby:
+        condition: service_healthy
+      consumer:
+        condition: service_healthy
+
+  ui:
+    profiles: [test]
+    build:
+      context: ./ui
+    volumes:
+      - ../../frontend/catalog:/frontend/catalog:ro
+    depends_on:
+      catalog:
+        condition: service_healthy

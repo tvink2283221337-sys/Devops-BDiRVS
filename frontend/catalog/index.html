@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111c2d"><title>Каталог книг — Library Hub</title><link rel="stylesheet" href="/assets/app.css"><script src="/assets/app.js" defer></script></head>
+<body data-page="catalog">
+  <header id="site-header"></header>
+  <main class="container page">
+    <section class="page-title"><span class="eyebrow">CATALOG SERVICE</span><h1>Найди свою <em>следующую книгу.</em></h1><p>Ищи по названию или автору, проверяй остаток и бронируй доступные книги.</p></section>
+    <section class="search-panel panel"><form id="catalog-search" class="search-row"><label class="grow"><span class="sr-only">Поиск книги</span><input id="book-query" name="q" type="search" placeholder="Название, автор или ключевое слово…" autocomplete="off"></label><button class="btn primary" type="submit">Найти</button><button class="btn ghost" type="button" id="catalog-refresh">Обновить остатки</button></form><p class="muted tiny">Остатки обновляются асинхронно после операций Lending через RabbitMQ.</p></section>
+    <div class="section-heading catalog-heading"><div><span class="eyebrow">БИБЛИОТЕЧНЫЙ ФОНД</span><h2>Книги <span id="books-total" class="total-count"></span></h2></div><span id="catalog-page-status" class="muted"></span></div>
+    <section id="books-list" class="book-grid" aria-live="polite"><p class="muted">Загрузка книг…</p></section>
+    <div class="pagination"><button class="btn ghost" id="books-prev" disabled>← Назад</button><span id="books-page-label">Страница 1</span><button class="btn ghost" id="books-next" disabled>Вперёд →</button></div>
+    <section id="catalog-staff" class="section panel" hidden><span class="eyebrow">ДЛЯ СОТРУДНИКОВ</span><h2>Добавить книгу</h2><p class="muted">После создания книги добавьте физические экземпляры на странице выдачи.</p>
+      <form id="book-create-form" class="form-stack">
+        <label>Название <input name="title" required maxlength="500" placeholder="Название книги"></label>
+        <div class="two-col"><label>Авторы (через запятую) <input name="authors" required placeholder="Автор 1, Автор 2"></label><label>Жанры (через запятую) <input name="genres" required placeholder="Фантастика, Приключения"></label></div>
+        <div class="two-col"><label>Год издания <input name="publication_year" type="number" min="1" max="2200" required value="2024"></label><label>Язык <input name="language" required value="ru"></label></div>
+        <label>Описание <textarea name="description" rows="3" placeholder="Краткое описание (необязательно)"></textarea></label>
+        <button type="submit" class="btn primary">Добавить в каталог</button>
+      </form>
+    </section>
+  </main>
+  <footer id="site-footer"></footer><div id="toast-region" role="status" aria-live="polite"></div>
+</body></html>
