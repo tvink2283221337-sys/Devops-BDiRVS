@@ -1,0 +1,23 @@
+---
+- name: Prepare library virtual machines
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Install basic packages
+      ansible.builtin.apt:
+        name:
+          - curl
+          - git
+          - ca-certificates
+        state: present
+        update_cache: yes
+        cache_valid_time: 3600
+
+    - name: Create library project directory
+      ansible.builtin.file:
+        path: /opt/library
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
