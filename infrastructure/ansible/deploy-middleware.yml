@@ -1,0 +1,55 @@
+---
+- name: Deploy Redis and RabbitMQ on VM3
+  hosts: infrastructure
+  become: true
+
+  tasks:
+    - name: Install password generator
+      ansible.builtin.apt:
+        name: openssl
+        state: present
+
+    - name: Create middleware directory
+      ansible.builtin.file:
+        path: /opt/library/middleware
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+
+    - name: Generate middleware credentials once
+      ansible.builtin.shell: |
+        umask 077
+        cat > /opt/library/middleware/.env <<EOF
+        REDIS_PASSWORD=$(openssl rand -hex 24)
+        RABBITMQ_DEFAULT_USER=library_mq
+        RABBITMQ_DEFAULT_PASS=$(openssl rand -hex 24)
+        EOF
+      args:
+        creates: /opt/library/middleware/.env
+      no_log: true
+
+    - name: Secure middleware credentials
+      ansible.builtin.file:
+        path: /opt/library/middleware/.env
+        owner: root
+        group: root
+        mode: '0600'
+
+    - name: Copy middleware Compose configuration
+      ansible.builtin.copy:
+        src: /home/vagrant/ansible/middleware-compose.yml
+        dest: /opt/library/middleware/compose.yml
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Start Redis and RabbitMQ
+      ansible.builtin.command:
+        cmd: docker compose up -d --wait
+        chdir: /opt/library/middleware
+      register: middleware_result
+      changed_when: >
+        'Created' in middleware_result.stderr or
+        'Started' in middleware_result.stderr or
+        'Recreated' in middleware_result.stderr
