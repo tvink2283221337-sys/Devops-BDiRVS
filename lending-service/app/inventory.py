@@ -77,10 +77,17 @@ def close_reservation(session: Session, reservation: Reservation, status: str, n
     reservation.closed_at = now
 
 
-def expire_ready(session: Session, book_id: int, now: datetime) -> list[str]:
-    expired = session.scalars(select(Reservation).where(
-        Reservation.book_id == book_id, Reservation.status == "ready", Reservation.expires_at <= now,
-    )).all()
+def ready_past_deadline(now: datetime):
+    return and_(Reservation.status == "ready", Reservation.expires_at <= now)
+
+
+def expire_ready(session: Session, book_id: int, now: datetime, *, limit: int | None = None) -> list[str]:
+    expired = session.scalars(
+        select(Reservation)
+        .where(Reservation.book_id == book_id, ready_past_deadline(now))
+        .order_by(Reservation.expires_at, Reservation.id)
+        .limit(limit)
+    ).all()
     for reservation in expired:
         close_reservation(session, reservation, "expired", now)
     return ["reservation.expired"] * len(expired)

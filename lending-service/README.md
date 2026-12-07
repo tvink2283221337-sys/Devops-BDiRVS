@@ -144,3 +144,19 @@ docker run --rm --network lending-demo -e LENDING_DATABASE_URL -e TEST_RABBITMQ_
 docker stop lending-demo-rabbit
 Remove-Item Env:TEST_RABBITMQ_URL
 ```
+
+## Фоновая обработка броней и просрочек
+
+`python -m app.maintenance` запускает отдельный процесс из образа Lending. Он закрывает истёкшие готовые брони, передаёт освободившиеся экземпляры по FIFO и фиксирует просроченные выдачи. Процессу нужен `LENDING_DATABASE_URL` к основной PostgreSQL с применённой миграцией.
+
+В PowerShell из папки `lending-service` после запуска демонстрационной БД выполни команды.
+
+```powershell
+docker build -t lending-service:local .
+docker run --rm --detach --name lending-maintenance --network lending-demo -e LENDING_DATABASE_URL lending-service:local python -m app.maintenance
+docker logs lending-maintenance
+```
+
+На стенде Prometheus опрашивает `lending-maintenance:8000/metrics` в закрытой сети. Счётчик `lending_maintenance_changes_total` по метке `operation` показывает истёкшие брони, новые назначения и просрочки. `lending_maintenance_db_errors_total` считает неудачные транзакции фонового процесса.
+
+Чтобы проверить логику на временной PostgreSQL, выполни команды раздела «Запуск с PostgreSQL 16 и миграцией». В тестовом контейнере запусти `python -m pytest -p no:cacheprovider -q tests/test_maintenance.py`. По завершении останови `lending-maintenance` командой `docker stop lending-maintenance`.
