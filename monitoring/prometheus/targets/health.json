@@ -1,1 +1,26 @@
-[]
+[
+    {
+        "targets":  [
+                        "http://users:8000/health/ready"
+                    ],
+        "labels":  {
+                       "service":  "users"
+                   }
+    },
+    {
+        "targets":  [
+                        "http://catalog:8000/health/ready"
+                    ],
+        "labels":  {
+                       "service":  "catalog"
+                   }
+    },
+    {
+        "targets":  [
+                        "http://lending:8000/health/ready"
+                    ],
+        "labels":  {
+                       "service":  "lending"
+                   }
+    }
+]

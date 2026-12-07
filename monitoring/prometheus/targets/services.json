@@ -1,1 +1,26 @@
-[]
+[
+    {
+        "targets":  [
+                        "users:8000"
+                    ],
+        "labels":  {
+                       "service":  "users"
+                   }
+    },
+    {
+        "targets":  [
+                        "catalog:8000"
+                    ],
+        "labels":  {
+                       "service":  "catalog"
+                   }
+    },
+    {
+        "targets":  [
+                        "lending:8000"
+                    ],
+        "labels":  {
+                       "service":  "lending"
+                   }
+    }
+]
