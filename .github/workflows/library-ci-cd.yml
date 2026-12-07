@@ -60,7 +60,7 @@ jobs:
         run: docker compose -f docker-compose.yml -f docker-compose.workers.yml -f docker-compose.frontend.yml -f docker-compose.nginx.yml config --quiet
 
       - name: Build all application images
-        run: docker compose -f docker-compose.yml -f docker-compose.frontend.yml build users catalog lending frontend
+        run: docker compose -f docker-compose.yml -f docker-compose.nginx.yml -f docker-compose.frontend.yml build users catalog lending frontend
 
       - name: Start test infrastructure
         run: docker compose -f docker-compose.yml -f docker-compose.workers.yml -f docker-compose.frontend.yml -f docker-compose.nginx.yml up -d --wait postgres redis rabbitmq
