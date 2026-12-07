@@ -2,8 +2,8 @@ import json
 import logging
 import os
 import sys
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager, contextmanager
 from datetime import UTC, datetime
 from time import perf_counter
 from uuid import uuid4
@@ -34,13 +34,13 @@ class JsonLogFormatter(logging.Formatter):
             "event": record.getMessage(),
             "request_id": getattr(record, "request_id", None),
         }
-        event.update(getattr(record, "http_fields", {}))
+        event.update(getattr(record, "event_fields", {}))
         return json.dumps(event, ensure_ascii=False)
 
 
-@asynccontextmanager
-async def logging_lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    service_name = os.getenv("SERVICE_NAME", "lending-service")
+@contextmanager
+def service_logging(default_service_name: str = "lending-service") -> Iterator[None]:
+    service_name = os.getenv("SERVICE_NAME", default_service_name)
     level = os.getenv("LOG_LEVEL", "INFO").strip().upper()
     if level not in _LOG_LEVELS:
         raise RuntimeError("LOG_LEVEL must be DEBUG, INFO, WARNING, ERROR or CRITICAL")
@@ -59,6 +59,12 @@ async def logging_lifespan(_app: FastAPI) -> AsyncIterator[None]:
         logger.removeHandler(handler)
         logger.setLevel(previous_level)
         handler.close()
+
+
+@asynccontextmanager
+async def logging_lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    with service_logging():
+        yield
 
 
 async def log_http_request(request: Request, call_next: RequestResponseEndpoint) -> Response:
@@ -90,5 +96,5 @@ async def log_http_request(request: Request, call_next: RequestResponseEndpoint)
         http_fields["error_type"] = error_type
 
     level = logging.ERROR if response.status_code >= 500 else logging.INFO
-    logger.log(level, "http_request", extra={"request_id": request_id, "http_fields": http_fields})
+    logger.log(level, "http_request", extra={"request_id": request_id, "event_fields": http_fields})
     return response

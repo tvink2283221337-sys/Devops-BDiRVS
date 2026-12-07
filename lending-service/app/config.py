@@ -1,4 +1,5 @@
 import os
+from urllib.parse import urlsplit
 
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import ArgumentError
@@ -34,3 +35,23 @@ def lending_database_url() -> URL:
     ):
         raise RuntimeError("LENDING_DATABASE_URL must point to PostgreSQL lending_db")
     return url
+
+
+def rabbitmq_url() -> str:
+    url = os.getenv("RABBITMQ_URL")
+    if not url:
+        raise RuntimeError("RABBITMQ_URL is required")
+    try:
+        broker = urlsplit(url)
+        if (
+            broker.scheme in {"amqp", "amqps"}
+            and broker.hostname
+            and broker.username
+            and broker.password
+            and broker.port != 0
+            and not broker.fragment
+        ):
+            return url
+    except ValueError:
+        pass
+    raise RuntimeError("RABBITMQ_URL must be an AMQP URL with explicit credentials")

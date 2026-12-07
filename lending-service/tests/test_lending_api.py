@@ -1,7 +1,5 @@
-import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
-from pathlib import Path
 from threading import Barrier
 from time import time
 from uuid import uuid4
@@ -9,15 +7,10 @@ from uuid import uuid4
 import httpx
 import jwt
 import pytest
-from alembic import command
-from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, func, select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
-from sqlalchemy.schema import CreateSchema, DropSchema
-
-from app import db, main
-from app.config import lending_database_url
+from app import main
 from app.models import Copy, IdempotencyKey, Loan, OutboxEvent, ReaderViolation, Reservation, TitleStock
 
 
@@ -38,16 +31,8 @@ def token_headers(*, actor=5, role="librarian", key=None):
 
 
 @pytest.fixture
-def lending_api(monkeypatch):
-    if not os.getenv("LENDING_DATABASE_URL"):
-        pytest.skip("Set LENDING_DATABASE_URL for PostgreSQL integration tests")
-    schema = f"test_lending_{uuid4().hex}"
-    url = lending_database_url()
-    admin = db.create_lending_engine(url)
-    engine = create_engine(
-        url, pool_timeout=2, isolation_level="READ COMMITTED",
-        connect_args={"options": f"-c search_path={schema} -c timezone=UTC"},
-    )
+def lending_api(monkeypatch, migrated_postgres):
+    engine, _ = migrated_postgres
     calls = []
     archived_books = set()
     inactive_readers = set()
@@ -75,20 +60,9 @@ def lending_api(monkeypatch):
     monkeypatch.setattr(main, "create_internal_client", lambda: httpx.AsyncClient(
         base_url="https://gateway.test:8443", transport=httpx.MockTransport(reply),
     ))
-    with admin.begin() as connection:
-        connection.execute(CreateSchema(schema))
-    try:
-        monkeypatch.setattr(db, "create_lending_engine", lambda url: engine)
-        monkeypatch.setattr(main, "create_lending_engine", lambda url: engine)
-        config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
-        command.upgrade(config, "head")
-        with TestClient(main.app, raise_server_exceptions=False) as client:
-            yield client, engine, calls, archived_books, inactive_readers
-    finally:
-        engine.dispose()
-        with admin.begin() as connection:
-            connection.execute(DropSchema(schema, cascade=True))
-        admin.dispose()
+    monkeypatch.setattr(main, "create_lending_engine", lambda url: engine)
+    with TestClient(main.app, raise_server_exceptions=False) as client:
+        yield client, engine, calls, archived_books, inactive_readers
 
 
 def add_copies(client, book_id, quantity=1, condition="good", *, headers=None):

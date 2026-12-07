@@ -112,3 +112,35 @@ docker run --rm -e HOME=/tmp --mount "type=bind,source=$serviceDir,target=/app,r
 Маршруты и параметры собраны в Swagger по `/lending/docs`. Для вызовов на командном стенде нужны применённая миграция, настройки внутреннего Gateway и Bearer-токен подходящей роли, выданный Users. Для каждого нового POST или PATCH передавай новый UUID в `Idempotency-Key`. При повторе операции используй прежний UUID и те же параметры. В PATCH для ремонта повреждённого экземпляра передай `status: "available"` и новое состояние, например `condition: "fair"`.
 
 Для локальной проверки API выполни команды раздела «Запуск с PostgreSQL 16 и миграцией». Чтобы запустить только сценарии пункта 4, замени команду pytest в тестовом контейнере на `python -m pytest -p no:cacheprovider -m postgres -q tests/test_lending_api.py`. Тесты применяют миграцию в отдельной временной схеме для каждого сценария, используют реальные транзакции PostgreSQL и подставляют ответы Users и Catalog.
+
+## Outbox Publisher
+
+Запусти Publisher отдельным контейнером из образа Lending с командой `python -m app.publisher`. Контейнеру нужны `LENDING_DATABASE_URL` к основной БД с применёнными миграциями и `RABBITMQ_URL` с учётными данными. Оба адреса передаются из окружения. Publisher объявляет durable topic exchange `library.events`. Для доставки Catalog или настройки стенда должны создать durable очередь `catalog.availability` и привязать её к exchange по ключу `#`. Пока привязки нет, событие остаётся в Outbox и Publisher повторяет попытки.
+
+```powershell
+docker run --rm --detach --name outbox-publisher --network lending-demo -e LENDING_DATABASE_URL -e RABBITMQ_URL lending-service:local python -m app.publisher
+docker logs outbox-publisher
+```
+
+Для примера в PowerShell сеть `lending-demo`, образ и переменная БД берутся из раздела локального запуска с PostgreSQL. В `RABBITMQ_URL` передай адрес брокера, доступного в этой сети. Скрейп Prometheus идёт напрямую на `outbox-publisher:8000/metrics` по закрытой сети. `lending_outbox_pending` и `lending_outbox_oldest_pending_seconds` описывают общую очередь в БД. При нескольких репликах их следует агрегировать через `max`. Для ошибок и подтверждений используются `lending_outbox_publish_attempts_total` и `lending_outbox_db_errors_total`. `lending_outbox_db_snapshot_ok` показывает, успешно ли завершился последний опрос БД.
+
+### Проверка Publisher на временном RabbitMQ
+
+В папке `lending-service` с подготовленной демонстрационной PostgreSQL из предыдущего раздела запусти отдельный RabbitMQ. Переменная `TEST_RABBITMQ_URL` предназначена для изолированного тестового брокера или vhost: тесты публикуют сообщения и меняют привязки тестовых очередей.
+
+```powershell
+docker build -t lending-service:local .
+$rabbitTestPassword = [guid]::NewGuid().ToString('N')
+docker run --rm --detach --name lending-demo-rabbit --network lending-demo -e RABBITMQ_DEFAULT_USER=lending_demo -e "RABBITMQ_DEFAULT_PASS=$rabbitTestPassword" rabbitmq:4.4.1
+for ($attempt = 0; $attempt -lt 30; $attempt++) {
+    docker exec --user rabbitmq lending-demo-rabbit rabbitmq-diagnostics -q check_running 2>$null
+    if ($LASTEXITCODE -eq 0) { break }
+    Start-Sleep -Seconds 1
+}
+if ($LASTEXITCODE -ne 0) { throw 'RabbitMQ ещё не запустился' }
+$env:TEST_RABBITMQ_URL = "amqp://lending_demo:${rabbitTestPassword}@lending-demo-rabbit:5672/"
+$serviceDir = (Get-Location).Path
+docker run --rm --network lending-demo -e LENDING_DATABASE_URL -e TEST_RABBITMQ_URL -e HOME=/tmp --mount "type=bind,source=$serviceDir,target=/app,readonly" lending-service:local sh -ec 'python -m pip install --user --no-cache-dir -r requirements-dev.txt && python -m pytest -p no:cacheprovider -m rabbitmq -q'
+docker stop lending-demo-rabbit
+Remove-Item Env:TEST_RABBITMQ_URL
+```
