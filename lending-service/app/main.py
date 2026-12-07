@@ -1,4 +1,5 @@
 import os
+from asyncio import Semaphore
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -11,11 +12,15 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import access_token_secret, lending_database_url
-from app.db import create_lending_engine
+from app.copies import router as copies_router
+from app.db import CONNECTION_POOL_SIZE, create_lending_engine
 from app.errors import register_error_handlers
+from app.history import router as history_router
 from app.internal import create_internal_client
+from app.loans import router as loans_router
 from app.logs import log_http_request, logging_lifespan
 from app.metrics import register_metrics
+from app.reservations import router as reservations_router
 
 
 @asynccontextmanager
@@ -26,6 +31,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.access_token_secret = access_token_secret()
         engine = create_lending_engine(lending_database_url()) if os.getenv("LENDING_DATABASE_URL") else None
         app.state.engine = engine
+        app.state.write_slots = Semaphore(CONNECTION_POOL_SIZE)
         try:
             internal_client = create_internal_client()
             app.state.internal_client = internal_client
@@ -49,6 +55,10 @@ app = FastAPI(
 register_error_handlers(app)
 register_metrics(app)
 app.middleware("http")(log_http_request)
+app.include_router(copies_router)
+app.include_router(reservations_router)
+app.include_router(loans_router)
+app.include_router(history_router)
 
 
 @app.get("/health/live", include_in_schema=False)

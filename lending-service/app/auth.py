@@ -80,3 +80,8 @@ def require_roles(*allowed_roles: Role):
         return actor
 
     return authorize
+
+
+StaffActor = Annotated[Actor, Depends(require_roles(Role.LIBRARIAN, Role.ADMIN))]
+ReaderActor = Annotated[Actor, Depends(require_roles(Role.READER))]
+AuthenticatedActor = Annotated[Actor, Depends(require_roles(*Role))]

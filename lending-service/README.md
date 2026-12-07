@@ -106,3 +106,9 @@ docker build -t lending-service:local .
 $serviceDir = (Get-Location).Path
 docker run --rm -e HOME=/tmp --mount "type=bind,source=$serviceDir,target=/app,readonly" lending-service:local sh -ec 'python -m pip install --user --no-cache-dir -r requirements-dev.txt && python -m pytest -p no:cacheprovider -q tests/test_access.py'
 ```
+
+## Бизнес-маршруты Lending
+
+Маршруты и параметры собраны в Swagger по `/lending/docs`. Для вызовов на командном стенде нужны применённая миграция, настройки внутреннего Gateway и Bearer-токен подходящей роли, выданный Users. Для каждого нового POST или PATCH передавай новый UUID в `Idempotency-Key`. При повторе операции используй прежний UUID и те же параметры. В PATCH для ремонта повреждённого экземпляра передай `status: "available"` и новое состояние, например `condition: "fair"`.
+
+Для локальной проверки API выполни команды раздела «Запуск с PostgreSQL 16 и миграцией». Чтобы запустить только сценарии пункта 4, замени команду pytest в тестовом контейнере на `python -m pytest -p no:cacheprovider -m postgres -q tests/test_lending_api.py`. Тесты применяют миграцию в отдельной временной схеме для каждого сценария, используют реальные транзакции PostgreSQL и подставляют ответы Users и Catalog.

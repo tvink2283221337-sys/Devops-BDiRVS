@@ -7,10 +7,12 @@ from starlette.exceptions import HTTPException
 
 
 _HTTP_ERRORS = {
+    400: ("BAD_REQUEST", "Операция недопустима"),
     401: ("UNAUTHENTICATED", "Требуется действительная сессия"),
     403: ("FORBIDDEN", "Недостаточно прав"),
     404: ("NOT_FOUND", "Ресурс не найден"),
     405: ("METHOD_NOT_ALLOWED", "Метод не поддерживается"),
+    409: ("CONFLICT", "Операция конфликтует с текущим состоянием"),
     422: ("VALIDATION_ERROR", "Проверьте данные запроса"),
     500: ("INTERNAL_ERROR", "Внутренняя ошибка сервиса"),
     503: ("DATABASE_UNAVAILABLE", "База данных не готова к работе"),
@@ -20,6 +22,12 @@ _HTTP_ERRORS = {
 class DependencyUnavailable(HTTPException):
     def __init__(self) -> None:
         super().__init__(status_code=503)
+
+
+class Conflict(HTTPException):
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(status_code=409)
+        self.error = (code, message)
 
 
 def _error_response(
@@ -44,6 +52,8 @@ def invalid_session() -> HTTPException:
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(HTTPException)
     async def handle_http_error(_request: Request, exc: HTTPException) -> JSONResponse:
+        if isinstance(exc, Conflict):
+            return _error_response(exc.status_code, error=exc.error)
         if isinstance(exc, DependencyUnavailable):
             return _error_response(
                 exc.status_code, error=("DEPENDENCY_UNAVAILABLE", "Внешний сервис недоступен")
