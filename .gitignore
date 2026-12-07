@@ -239,3 +239,9 @@ nginx/certs/*
 
 nginx/certs/*
 !nginx/certs/.gitkeep
+
+# Local service worktrees
+.integration/
+
+# Local backup copies
+*.backup
