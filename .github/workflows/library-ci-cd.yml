@@ -61,38 +61,47 @@ jobs:
       - name: Start test infrastructure
         run: docker compose -f docker-compose.yml -f docker-compose.nginx.yml up -d --wait postgres redis rabbitmq
 
-      - name: Verify isolated CI PostgreSQL roles and synchronize passwords
+      - name: Wait for PostgreSQL initialization to finish
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The official Postgres image starts a temporary UNIX-socket server
+          # while processing /docker-entrypoint-initdb.d. Wait for TCP, which
+          # becomes available when that bootstrap stage has completed.
+          ready=false
+          for attempt in $(seq 1 90); do
+            if docker compose -f docker-compose.yml exec -T postgres \
+                pg_isready -h 127.0.0.1 -U postgres -d postgres >/dev/null 2>&1; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$ready" != true ]]; then
+            echo "::error::PostgreSQL did not finish initialization on TCP"
+            docker compose -f docker-compose.yml logs --no-color --tail=100 postgres
+            exit 1
+          fi
+          echo "PostgreSQL TCP endpoint is ready"
+
+      - name: Check service database credentials with useful errors
         shell: bash
         run: |
           set -euo pipefail
           set -a
           source .env
           set +a
-
-          # The GitHub runner gets a fresh disposable DB on every run.
-          # Preserve the production init script; only reconcile test role passwords here.
-          docker compose -f docker-compose.yml exec -T postgres \
-            psql -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1 \
-            -v users_role="$USERS_DB_USER" -v users_password="$USERS_DB_PASSWORD" \
-            -v catalog_role="$CATALOG_DB_USER" -v catalog_password="$CATALOG_DB_PASSWORD" \
-            -v lending_role="$LENDING_DB_USER" -v lending_password="$LENDING_DB_PASSWORD" <<'SQL'
-          SELECT format('ALTER ROLE %I WITH LOGIN PASSWORD %L', :'users_role', :'users_password')
-          WHERE EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'users_role') \gexec
-          SELECT format('ALTER ROLE %I WITH LOGIN PASSWORD %L', :'catalog_role', :'catalog_password')
-          WHERE EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'catalog_role') \gexec
-          SELECT format('ALTER ROLE %I WITH LOGIN PASSWORD %L', :'lending_role', :'lending_password')
-          WHERE EXISTS (SELECT 1 FROM pg_roles WHERE rolname = :'lending_role') \gexec
-          SQL
-
           for service in users catalog lending; do
             upper="${service^^}"
             user_var="${upper}_DB_USER"
             pass_var="${upper}_DB_PASSWORD"
+            echo "Checking ${service}_db login for $service"
             if ! docker compose -f docker-compose.yml exec -T \
-               -e "PGPASSWORD=${!pass_var}" postgres \
-               psql -h 127.0.0.1 -U "${!user_var}" -d "${service}_db" -Atqc 'SELECT 1' \
-               >/dev/null 2>&1; then
-              echo "::error::CI DB authentication failed for $service. Check database/init scripts."
+                 -e "PGPASSWORD=${!pass_var}" postgres \
+                 psql -h 127.0.0.1 -U "${!user_var}" -d "${service}_db" \
+                 -v ON_ERROR_STOP=1 -Atqc 'SELECT 1'; then
+              echo "::error::CI database login failed for $service; inspect preceding PostgreSQL error and init logs"
+              docker compose -f docker-compose.yml logs --no-color --tail=100 postgres
               exit 1
             fi
             echo "CI DB authentication: $service OK"
