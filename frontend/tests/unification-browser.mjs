@@ -74,6 +74,9 @@ try {
   await visit(staff, "/account");
   await login(staff, { username: config.ADMIN_USERNAME, password: config.ADMIN_PASSWORD });
   await wait(staff, "Мой профиль");
+  await visit(staff, "/");
+  await staff.locator("#feature-lending").getByText("Открыть выдачи →").waitFor();
+  assert.equal(await staff.locator("#feature-lending").getAttribute("href"), "/lending");
   await visit(staff, "/catalog/staff");
   await staff.locator("[data-new-book]").click();
   const editor = staff.locator("[data-editor]");
@@ -92,6 +95,8 @@ try {
 
   const page = await newPage();
   await visit(page, "/");
+  assert.equal(await page.locator(".feature").count(), 3);
+  assert.equal(await page.locator("#feature-lending").getAttribute("href"), "/account?next=%2Flending#login");
   const registration = await page.evaluate(async data => (await fetch("/users/register", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
   })).status, { ...reader, email: reader.username + "@example.com" });

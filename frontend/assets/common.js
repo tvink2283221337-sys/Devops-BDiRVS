@@ -146,9 +146,9 @@ export function mountNavigation() {
   main.id = "main-content";
   main.tabIndex = -1;
   skip.addEventListener("click", event => { event.preventDefault(); main.focus(); main.scrollIntoView(); });
-  const brand = link("Библиотека", "/");
+  const brand = link("Library Hub", "/");
   brand.className = "brand";
-  const icon = create("span", "▤", "brand-icon");
+  const icon = create("span", "L", "brand-icon");
   icon.setAttribute("aria-hidden", "true");
   brand.prepend(icon);
   const nav = create("nav", null, "site-nav");
@@ -161,7 +161,7 @@ export function mountNavigation() {
   header.append(skip, headerInner, feedback);
 
   const footerInner = create("div", null, "site-width site-footer-inner");
-  footerInner.append(create("strong", "Библиотека"), link("Каталог книг", "/catalog"));
+  footerInner.append(create("strong", "Library Hub"), link("Каталог книг", "/catalog"));
   footer.append(footerInner);
 
   function draw() {
@@ -171,7 +171,7 @@ export function mountNavigation() {
     const readers = section === "account" && staff && hash === "#readers";
     const accounts = section === "account" && role === "admin" && hash === "#accounts";
     nav.replaceChildren(link("Главная", "/", section === "home"), link("Каталог", "/catalog", section === "catalog" || (section === "staff" && !staff)));
-    if (user || section === "lending") nav.append(link(role === "reader" ? "Мои книги" : "Брони и выдачи", "/lending", section === "lending"));
+    nav.append(link(role === "reader" ? "Мои книги" : "Выдача", "/lending", section === "lending"));
     if (staff) nav.append(link("Управление каталогом", "/catalog/staff", section === "staff"), link("Читатели", "/account#readers", readers));
     if (role === "admin") nav.append(link("Пользователи", "/account#accounts", accounts));
     const loginTarget = section === "account" ? "#login" : loginLink(location.pathname);

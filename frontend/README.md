@@ -31,4 +31,4 @@ node --test frontend/tests/common.test.mjs
 node frontend/tests/unification-browser.mjs
 ```
 
-Скриншоты локального тестового стенда: [главная](../docs/frontend-unification/01-home.png), [каталог](../docs/frontend-unification/02-catalog.png), [кабинет](../docs/frontend-unification/03-account.png). В кадре только демонстрационные данные.
+Скриншоты тёмной темы Library Hub в Chrome на демонстрационных данных: [главная](../docs/frontend-unification/01-home.png), [каталог](../docs/frontend-unification/02-catalog.png), [кабинет](../docs/frontend-unification/03-account.png). Для этих снимков ответы API подставлены локально. Полный сценарий выдачи и возврата на работающем стенде проверяет браузерный тест выше.

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f6f1">
-  <title>Библиотека</title>
+  <meta name="theme-color" content="#0d1624">
+  <title>Library Hub — электронная библиотека</title>
   <link rel="stylesheet" href="/assets/style.css">
   <link rel="stylesheet" href="/assets/app.css">
   <script type="module" src="/assets/app.js"></script>
@@ -12,24 +12,45 @@
 <body data-section="home">
   <header id="site-header"></header>
   <main>
-    <section class="home-hero">
+    <section class="hero" aria-labelledby="home-title">
       <div>
-        <p class="eyebrow">Электронная библиотека</p>
-        <h1>Найди свою<br>следующую книгу.</h1>
-        <p class="home-lead">Ищи по названию или автору, проверяй наличие и бронируй книги онлайн.</p>
+        <p class="eyebrow">Единая библиотечная система</p>
+        <h1 id="home-title">Книги, которые всегда <em>под рукой.</em></h1>
+        <p class="lead">Один сервис для поиска книг, бронирования, учёта экземпляров и управления выдачей. Входите, выбирайте и отслеживайте свои книги.</p>
         <div class="actions">
           <a class="primary" href="/catalog">Открыть каталог <span aria-hidden="true">↗</span></a>
-          <a id="home-account" class="secondary" href="/account#login">Войти</a>
+          <a id="home-account" class="secondary" href="/account#login">Войти в аккаунт</a>
         </div>
       </div>
-      <div class="home-illustration" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div class="hero-aside" aria-hidden="true">
+        <span class="book-shape b1"></span>
+        <span class="book-shape b2"></span>
+        <span class="book-shape b3"></span>
+        <span class="shelf"></span>
+      </div>
     </section>
-    <section class="home-steps" aria-labelledby="steps">
-      <h2 id="steps">Как это работает</h2>
-      <div class="grid">
-        <article class="card"><span class="step-number">01</span><h3>Найди книгу</h3><p>Проверь, сколько экземпляров сейчас свободно.</p></article>
-        <article class="card"><span class="step-number">02</span><h3>Забронируй</h3><p>Войди и забронируй экземпляр или встань в очередь.</p></article>
-        <article class="card"><span class="step-number">03</span><h3>Следи за выдачей</h3><p>Посмотри статус брони и срок возврата в разделе «Мои книги».</p></article>
+    <section class="features" aria-labelledby="feature-title">
+      <p class="eyebrow">Возможности</p>
+      <h2 id="feature-title">Всё в одном месте</h2>
+      <div class="feature-grid">
+        <a class="feature" id="feature-account" href="/account#login">
+          <span class="feature-symbol" aria-hidden="true">01</span>
+          <h3>Личный кабинет</h3>
+          <p>Вход, регистрация и данные вашей учётной записи.</p>
+          <span class="feature-link">Перейти →</span>
+        </a>
+        <a class="feature" href="/catalog">
+          <span class="feature-symbol" aria-hidden="true">02</span>
+          <h3>Каталог книг</h3>
+          <p>Поиск по названию, автору и сведения о наличии.</p>
+          <span class="feature-link">Открыть каталог →</span>
+        </a>
+        <a class="feature" id="feature-lending" href="/account?next=%2Flending#login">
+          <span class="feature-symbol" aria-hidden="true">03</span>
+          <h3>Бронь и выдача</h3>
+          <p>Бронирование, экземпляры, возвраты и статус книг.</p>
+          <span class="feature-link">Войти для просмотра →</span>
+        </a>
       </div>
     </section>
   </main>
