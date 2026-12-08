@@ -39,29 +39,6 @@
   overflow-wrap: anywhere;
 }
 
-/* Highlight interactive cards without reflow or motion on reduced-motion devices. */
-.catalog-card { position: relative; }
-.catalog-card:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 6px 20px #0004;
-  z-index: 1;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .catalog-card:hover {
-    border-color: var(--accent);
-    box-shadow: 0 9px 25px #0005;
-    z-index: 1;
-  }
-}
-
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .catalog-card {
-    transition: transform 180ms ease-out, box-shadow 180ms ease-out, border-color 180ms ease-out;
-  }
-  .catalog-card:hover { transform: translateY(-3px) scale(1.025); }
-}
-
 .catalog-card h2 { font-size: 1.15rem; }
 .catalog-card p, .catalog-detail p { margin: .55rem 0; }
 

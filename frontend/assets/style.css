@@ -90,3 +90,73 @@ p, a, h2 { overflow-wrap: anywhere; }
   .site-nav { order: 3; justify-content: flex-start; width: 100%; gap: .1rem 1rem; }
   .site-account { margin-inline-start: auto; }
 }
+
+/* Shared interaction feedback. Motion is skipped when the OS asks for less. */
+:where(.catalog-card, .feature, #results .card, .catalog-staff-item) { position: relative; }
+:where(.catalog-card, .feature, #results .card, .catalog-staff-item):focus-within,
+.feature:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 6px 20px #0004;
+  z-index: 1;
+}
+:where(section.panel, form.panel, .catalog-filters, .catalog-editor, .lending-filters):focus-within {
+  border-color: var(--input-line);
+}
+.site-nav a:focus-visible, .site-account a:focus-visible, #sections a:focus-visible { color: var(--accent); }
+
+@media (hover: hover) and (pointer: fine) {
+  :where(.catalog-card, .feature, #results .card, .catalog-staff-item):hover {
+    border-color: var(--accent);
+    box-shadow: 0 9px 25px #0005;
+    z-index: 1;
+  }
+  .brand:hover .brand-icon { background-color: var(--panel-hover); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --motion-time: 180ms;
+    --motion-ease: cubic-bezier(.2, .75, .3, 1);
+  }
+  :where(.site-nav a, .site-account a, .site-footer-inner a, #sections a, .brand-icon,
+         button, .primary, a.secondary, input, textarea, select, summary) {
+    transition: color var(--motion-time) var(--motion-ease),
+      background-color var(--motion-time) var(--motion-ease),
+      border-color var(--motion-time) var(--motion-ease),
+      box-shadow var(--motion-time) var(--motion-ease),
+      transform var(--motion-time) var(--motion-ease);
+  }
+  :where(button:not(:disabled), a.primary, a.secondary):active { transform: scale(.98); }
+  :where(.hero > :first-child, .catalog-detail:not(:empty), [data-view]:not([hidden]),
+         .lending-workspace:not([hidden]), .catalog-filters details[open] > .grid,
+         .notice:not([hidden]), dialog[open]) {
+    animation: hub-enter 200ms var(--motion-ease) both;
+  }
+  dialog[open]::backdrop { animation: hub-backdrop 170ms ease-out both; }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :where(.catalog-card, .feature, #results .card, .catalog-staff-item) {
+    transition: transform var(--motion-time) var(--motion-ease),
+      background-color var(--motion-time) var(--motion-ease),
+      border-color var(--motion-time) var(--motion-ease),
+      box-shadow var(--motion-time) var(--motion-ease);
+  }
+  :where(.catalog-card, .feature, #results .card, .catalog-staff-item):hover {
+    transform: translateY(-3px) scale(1.025);
+  }
+  :where(button:not(:disabled), a.primary, a.secondary):hover:not(:active) { transform: translateY(-1px); }
+  .brand:hover .brand-icon { transform: rotate(-2deg); }
+  .hero-aside .book-shape { transition: translate 240ms var(--motion-ease); }
+  .hero-aside:hover .book-shape { translate: 0 -5px; }
+  .hero-aside:hover .book-shape.b2 { translate: 0 -9px; }
+}
+
+@keyframes hub-enter {
+  from { opacity: .82; translate: 0 5px; }
+  to { opacity: 1; translate: none; }
+}
+@keyframes hub-backdrop {
+  from { opacity: .55; }
+  to { opacity: 1; }
+}
