@@ -139,3 +139,6 @@
     - name: Report running container count
       ansible.builtin.debug:
         msg: "{{ inventory_hostname }}: {{ containers.stdout_lines | length }} running containers"
+
+- import_playbook: stage-five-backup.yml
+  tags: [never, backup]

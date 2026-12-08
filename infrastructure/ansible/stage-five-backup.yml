@@ -1,0 +1,222 @@
+---
+- name: Verify and stage stage-five backup
+  hosts: vm2:vm3
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+  vars:
+    backup_sources: "{{ playbook_dir }}/../backup"
+    backup_tools: /usr/local/lib/library-backup
+    backup_config: /etc/library-backup
+    backup_peer: "{{ 'vm3' if inventory_hostname == 'vm2' else 'vm2' }}"
+  tasks:
+    - name: Verify post-failover database roles and bind mount
+      run_once: true
+      block:
+        - name: Verify old primary fencing
+          ansible.builtin.command: "docker inspect -f {{ '{{' }}.State.Status{{ '}}' }}/{{ '{{' }}.HostConfig.RestartPolicy.Name{{ '}}' }} postgres-primary-postgres-1"
+          delegate_to: vm1
+          register: backup_fence
+          changed_when: false
+        - name: Verify active primary and standby
+          ansible.builtin.command:
+            argv:
+              - docker
+              - exec
+              - -u
+              - postgres
+              - postgres-standby
+              - psql
+              - -XAtw
+              - -d
+              - postgres
+              - -c
+              - "SELECT NOT pg_is_in_recovery() AND EXISTS (SELECT FROM pg_stat_replication WHERE client_addr = '192.168.56.11' AND state = 'streaming')"
+          delegate_to: vm2
+          register: backup_topology
+          changed_when: false
+        - name: Verify the active primary data mount
+          ansible.builtin.command: docker inspect -f '{{ '{{' }}range .Mounts{{ '}}' }}{{ '{{' }}println .Source .Destination{{ '}}' }}{{ '{{' }}end{{ '}}' }}' postgres-standby
+          delegate_to: vm2
+          register: backup_mounts
+          changed_when: false
+        - name: Assert expected post-failover topology
+          ansible.builtin.assert:
+            that:
+              - backup_fence.stdout == 'exited/no'
+              - backup_topology.stdout == 't'
+              - "'/opt/library/postgres-standby/data /var/lib/postgresql/data' in backup_mounts.stdout_lines"
+
+    - name: Create protected SSH configuration directory
+      ansible.builtin.file:
+        path: "{{ backup_config }}"
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+
+    - name: Create installed script directory
+      ansible.builtin.file:
+        path: "{{ backup_tools }}"
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+    - name: Create restricted SSH account
+      ansible.builtin.user:
+        name: library-backup
+        system: true
+        shell: /bin/bash
+        password_lock: true
+        create_home: true
+    - name: Protect dedicated SSH account home
+      ansible.builtin.file:
+        path: /home/library-backup
+        owner: root
+        group: root
+        mode: '0755'
+        state: directory
+    - name: Create restricted SSH directory
+      ansible.builtin.file:
+        path: /home/library-backup/.ssh
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+    - name: Generate persistent outbound SSH key
+      ansible.builtin.command:
+        argv: [ssh-keygen, -q, -t, ed25519, -N, '', -f, /etc/library-backup/id_ed25519]
+        creates: /etc/library-backup/id_ed25519
+    - name: Read the outbound public key
+      ansible.builtin.slurp:
+        src: /etc/library-backup/id_ed25519.pub
+      register: backup_public_key
+    - name: Read this VM host key from trusted Ansible connection
+      ansible.builtin.slurp:
+        src: /etc/ssh/ssh_host_ed25519_key.pub
+      register: backup_host_key
+    - name: Pin the SSH server host key
+      ansible.builtin.copy:
+        dest: /etc/library-backup/known_hosts
+        mode: '0600'
+        content: "{{ hostvars[backup_peer].ansible_host }} {{ (hostvars[backup_peer].backup_host_key.content | b64decode).split()[:2] | join(' ') }}\n"
+    - name: Install restricted SSH client configuration
+      ansible.builtin.copy:
+        dest: /etc/library-backup/ssh_config
+        mode: '0600'
+        content: |
+          Host {{ 'archive-vm3' if inventory_hostname == 'vm2' else 'backup-vm2' }}
+            HostName {{ hostvars[backup_peer].ansible_host }}
+            User library-backup
+            IdentityFile /etc/library-backup/id_ed25519
+            UserKnownHostsFile /etc/library-backup/known_hosts
+            StrictHostKeyChecking yes
+            BatchMode yes
+            IdentitiesOnly yes
+            ConnectTimeout 5
+            ServerAliveInterval 10
+            ServerAliveCountMax 2
+    - name: Grant SSH key access to the single dedicated command
+      ansible.builtin.copy:
+        dest: /home/library-backup/.ssh/authorized_keys
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          from="{{ hostvars[backup_peer].ansible_host }}",restrict,command="{{ backup_tools }}/{{ 'primary-ssh.sh' if inventory_hostname == 'vm2' else 'receive-wal.py' }}" {{ (hostvars[backup_peer].backup_public_key.content | b64decode).strip() }}
+    - name: Install scripts
+      ansible.builtin.copy:
+        src: "{{ backup_sources }}/{{ item }}"
+        dest: "{{ backup_tools }}/{{ item }}"
+        mode: '0755'
+      loop: "{{ ['primary-ssh.sh', 'stream-base.sh', 'wal-status.sh', 'send-wal.sh', 'activate-archive.sh'] if inventory_hostname == 'vm2' else ['receive-wal.py', 'base-backup.sh', 'metrics.py', 'restore-pitr.sh'] }}"
+    - name: Install systemd units
+      ansible.builtin.copy:
+        src: "{{ backup_sources }}/{{ item }}"
+        dest: "/etc/systemd/system/{{ item }}"
+        mode: '0644'
+      loop: "{{ ['library-wal-send.service', 'library-wal-send.timer'] if inventory_hostname == 'vm2' else ['library-basebackup.service', 'library-basebackup.timer', 'library-backup-metrics.service'] }}"
+
+    - name: Prepare primary-side delivery
+      when: inventory_hostname == 'vm2'
+      block:
+        - name: Prepare private spool below pg_wal
+          ansible.builtin.file:
+            path: /opt/library/postgres-standby/data/pg_wal/library-archive
+            owner: '999'
+            group: '999'
+            mode: '0700'
+            state: directory
+        - name: Install archive hook in existing data mount
+          ansible.builtin.copy:
+            src: "{{ backup_sources }}/archive-wal.sh"
+            dest: /opt/library/postgres-standby/data/pg_wal/library-archive/archive-wal.sh
+            owner: root
+            group: root
+            mode: '0755'
+        - name: Grant only fixed database backup and statistics commands
+          ansible.builtin.copy:
+            dest: /etc/sudoers.d/library-backup
+            mode: '0440'
+            validate: 'visudo -cf %s'
+            content: |
+              library-backup ALL=(root) NOPASSWD: {{ backup_tools }}/stream-base.sh "", {{ backup_tools }}/wal-status.sh ""
+        - name: Start WAL delivery timer
+          ansible.builtin.systemd:
+            name: library-wal-send.timer
+            daemon_reload: true
+            enabled: true
+            state: started
+    - name: Prepare independent storage on VM3
+      when: inventory_hostname == 'vm3'
+      block:
+        - name: Create private backup directories
+          ansible.builtin.file:
+            path: "/var/lib/library-backup/{{ item }}"
+            state: directory
+            owner: "{{ 'library-backup' if item == 'wal' else 'root' }}"
+            group: root
+            mode: "{{ '0711' if item == '' else '0700' }}"
+          loop: ['', base, wal]
+        - name: Make PostgreSQL 16 tools available on VM3
+          ansible.builtin.command: docker image inspect postgres:16
+          changed_when: false
+        - name: Read archiver counters over restricted SSH
+          ansible.builtin.command: ssh -F /etc/library-backup/ssh_config backup-vm2 metrics
+          changed_when: false
+        - name: Enable daily backup and metrics
+          ansible.builtin.systemd:
+            name: "{{ item }}"
+            daemon_reload: true
+            enabled: true
+            state: started
+          loop:
+            - library-basebackup.timer
+            - library-backup-metrics.service
+        - name: Install backup alert rules
+          ansible.builtin.copy:
+            src: "{{ backup_sources }}/backup-alerts.yml"
+            dest: /opt/library/monitoring/prometheus/backup-alerts.yml
+            mode: '0644'
+          register: backup_alert_rules
+        - name: Configure Prometheus to read the backup alerts
+          ansible.builtin.lineinfile:
+            path: /opt/library/monitoring/prometheus/prometheus.yml
+            insertafter: '^rule_files:'
+            line: '  - /etc/prometheus/backup-alerts.yml'
+          register: backup_rule_reference
+        - name: Configure Prometheus backup metrics target
+          ansible.builtin.blockinfile:
+            path: /opt/library/monitoring/prometheus/prometheus.yml
+            marker: '  # {mark} LIBRARY BACKUP'
+            block: |2
+                - job_name: library-backup
+                  static_configs:
+                    - targets: ['192.168.56.13:9188']
+          register: backup_scrape_target
+        - name: Validate live Prometheus configuration
+          ansible.builtin.command: docker exec monitoring-prometheus-1 promtool check config /etc/prometheus/prometheus.yml
+          changed_when: false
+        - name: Reload validated Prometheus configuration
+          ansible.builtin.command: docker kill --signal HUP monitoring-prometheus-1
+          when: backup_alert_rules.changed or backup_rule_reference.changed or backup_scrape_target.changed
