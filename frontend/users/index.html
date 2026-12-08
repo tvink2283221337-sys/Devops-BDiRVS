@@ -1,32 +1,53 @@
 <!doctype html>
 <html lang="ru">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111c2d"><title>Аккаунт — Library Hub</title><link rel="stylesheet" href="/assets/app.css"><script src="/assets/app.js" defer></script></head>
-<body data-page="users">
-  <header id="site-header"></header>
-  <main class="container page">
-    <section class="page-title"><span class="eyebrow">USERS SERVICE</span><h1>Личный кабинет</h1><p>Вход в библиотеку и управление профилем.</p></section>
-    <section id="auth-forms" class="auth-grid">
-      <article class="panel"><span class="eyebrow">С ВОЗВРАЩЕНИЕМ</span><h2>Вход</h2><p class="muted">Войдите, чтобы бронировать книги и просматривать выдачи.</p>
-        <form id="login-form" class="form-stack">
-          <label>Имя пользователя <input name="username" required minlength="3" maxlength="64" autocomplete="username" placeholder="libraryadmin"></label>
-          <label>Пароль <input name="password" type="password" required minlength="8" maxlength="128" autocomplete="current-password" placeholder="••••••••"></label>
-          <button class="btn primary" type="submit">Войти в библиотеку</button>
-        </form>
-      </article>
-      <article class="panel"><span class="eyebrow">НОВЫЙ ЧИТАТЕЛЬ</span><h2>Регистрация</h2><p class="muted">Создайте учётную запись читателя.</p>
-        <form id="register-form" class="form-stack">
-          <div class="two-col"><label>Имя <input name="first_name" required maxlength="100" placeholder="Алия"></label><label>Фамилия <input name="last_name" required maxlength="100" placeholder="Садыкова"></label></div>
-          <label>Логин <input name="username" required minlength="3" maxlength="64" autocomplete="username" placeholder="aliya_reader"></label>
-          <label>Электронная почта <input name="email" type="email" required maxlength="254" autocomplete="email" placeholder="reader@example.com"></label>
-          <label>Пароль <input name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></label>
-          <button type="submit" class="btn outline">Создать аккаунт</button>
-        </form>
-      </article>
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Личный кабинет · Библиотека</title><link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <header><a class="brand" href="/">Библиотека</a><nav id="site-nav" aria-label="Основная навигация"></nav></header>
+  <main>
+    <p id="notice" class="notice" role="status" hidden></p>
+    <section class="panel" data-view="login" hidden>
+      <h1>Вход</h1><form id="login">
+        <label>Логин<input name="username" minlength="3" maxlength="64" autocomplete="username" required></label>
+        <label>Пароль<input type="password" name="password" autocomplete="current-password" required></label>
+        <div class="actions"><button>Войти</button><a href="#register">Создать аккаунт</a></div>
+      </form><p>Восстановление пароля по почте · Пока недоступно</p>
     </section>
-    <section id="profile-panel" class="panel" hidden>
-      <span class="eyebrow">ПРОФИЛЬ ПОЛЬЗОВАТЕЛЯ</span><h2>Мой аккаунт</h2><div id="profile-details"></div>
-      <div class="actions"><a class="btn primary" href="/catalog/index.html">Перейти к книгам</a><a class="btn ghost" href="/lending/index.html">Мои бронирования</a></div>
+    <section class="panel" data-view="register" hidden>
+      <h1>Регистрация</h1><form id="register">
+        <div class="grid" data-profile-fields></div>
+        <label>Пароль (8–128 символов)<input name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required></label>
+        <div class="actions"><button>Зарегистрироваться</button><a href="#login">Уже есть аккаунт</a></div>
+      </form><p>Подтверждение почты · Пока недоступно</p>
     </section>
-  </main>
-  <footer id="site-footer"></footer><div id="toast-region" role="status" aria-live="polite"></div>
+    <section class="panel" data-view="profile" hidden>
+      <h1>Мой профиль</h1><p id="my-role"></p>
+      <form id="profile"><div class="grid" data-profile-fields></div><button>Сохранить изменения</button></form>
+      <hr><h2>Смена пароля</h2><form id="password">
+        <label>Текущий пароль<input type="password" name="old_password" autocomplete="current-password" required></label>
+        <label>Новый пароль<input type="password" name="new_password" minlength="8" maxlength="128" autocomplete="new-password" required></label>
+        <button>Сменить пароль</button>
+      </form>
+    </section>
+    <section data-view="directory" hidden>
+      <h1 id="directory-title"></h1>
+      <form id="search" class="panel">
+        <div class="grid"><label>Имя, логин или почта<input type="search" name="q"></label>
+          <label data-admin-filter>Роль<select name="role"><option value="">Все роли</option></select></label>
+          <label data-admin-filter>Состояние<select name="is_active"><option value="">Все</option><option value="true">Активные</option><option value="false">Неактивные</option></select></label>
+        </div><button>Найти</button>
+      </form>
+      <p id="count" role="status"></p><div id="results"></div>
+      <div class="actions"><button id="prev" class="secondary" type="button">Назад</button><button id="next" class="secondary" type="button">Далее</button></div>
+    </section>
+    <template id="fields"><label>Логин<input name="username" minlength="3" maxlength="64" autocomplete="username" required></label>
+      <label>Электронная почта<input name="email" type="email" maxlength="254" autocomplete="email" required></label>
+      <label>Имя<input name="first_name" maxlength="100" autocomplete="given-name" required></label>
+      <label>Фамилия<input name="last_name" maxlength="100" autocomplete="family-name" required></label>
+      <label>Отчество (необязательно)<input name="middle_name" maxlength="100" autocomplete="additional-name"></label>
+      <label>Телефон (необязательно)<input name="phone" type="tel" maxlength="32" autocomplete="tel"></label>
+    </template>
+  </main><script type="module" src="/users/ui.js"></script>
 </body></html>

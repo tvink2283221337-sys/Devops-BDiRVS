@@ -1,0 +1,44 @@
+:root {
+  color-scheme: light;
+  font: 100%/1.55 "Source Sans 3", "Segoe UI", sans-serif;
+  color: #202d2c;
+  background: #f7f6f1;
+  --green: #174f43;
+  --line: #c9d2c9;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 2rem; padding: 1rem max(5%, calc((100vw - 70rem) / 2)); border-bottom: 1px solid var(--line); background: #fff; }
+.brand { color: var(--green); text-decoration: none; font: bold 1.7rem Georgia, serif; }
+nav, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1rem; }
+nav a, .actions a { color: var(--green); }
+nav a[aria-current] { font-weight: 700; text-decoration-thickness: .15rem; }
+main { width: min(90%, 70rem); margin: 2.8rem auto 5rem; }
+h1, h2 { font-family: Georgia, serif; line-height: 1.15; color: #193b32; }
+h1 { font-size: clamp(2rem, 5vw, 3.5rem); margin: 0 0 1rem; }
+h2 { font-size: 1.45rem; margin: 0 0 1rem; }
+.cover { padding: clamp(2rem, 7vw, 6rem); background: #e4eee5; border-left: .45rem solid var(--green); }
+.cover div { max-width: 34rem; }
+.cover p { margin-bottom: 2rem; }
+section.panel, .card { background: #fff; border: 1px solid var(--line); padding: clamp(1rem, 3vw, 2rem); margin: 1rem 0; border-radius: .4rem; }
+.panel { max-width: 46rem; }
+form { display: grid; gap: 1rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+label { display: grid; gap: .25rem; font-weight: 600; }
+input, select, button, .primary { font: inherit; border-radius: .25rem; padding: .55rem .85rem; }
+input, select { width: 100%; border: 1px solid #879890; background: #fff; color: inherit; }
+button, .primary { border: 1px solid var(--green); background: var(--green); color: #fff; cursor: pointer; text-decoration: none; width: fit-content; }
+button.secondary, nav button { background: #fff; color: var(--green); }
+button:disabled { opacity: .6; cursor: default; }
+:focus-visible { outline: 3px solid #bb681e; outline-offset: 3px; }
+.notice { background: #e3eee8; padding: .8rem 1rem; border-left: .25rem solid var(--green); }
+.notice.error { background: #fff1ed; border-color: #983720; color: #732c1d; }
+dt { font-weight: 650; }
+dd { margin: 0 0 .6rem; overflow-wrap: anywhere; }
+p, a, h2 { overflow-wrap: anywhere; }
+[hidden] { display: none !important; }
+@media (max-width: 38rem) {
+  main { margin-top: 1.4rem; }
+  header { gap: .5rem; }
+  nav { width: 100%; }
+}
