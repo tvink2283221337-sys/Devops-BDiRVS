@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily PostgreSQL physical backup
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 UTC
+Persistent=true
+Unit=library-basebackup.service
+
+[Install]
+WantedBy=timers.target

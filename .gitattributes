@@ -1,1 +1,2 @@
 *.sh text eol=lf
+infrastructure/backup/** text eol=lf

@@ -1,0 +1,7 @@
+[Unit]
+Description=Deliver PostgreSQL WAL from VM2 to VM3
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/library-backup/send-wal.sh
+UMask=0077
