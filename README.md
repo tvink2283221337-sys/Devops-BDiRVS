@@ -104,12 +104,21 @@ GitHub runner. Он генерирует временное окружение �
 на доверенных ветках, с тегом `sha-<12 символов коммита>`. Pull Request
 запускает проверку с правами чтения.
 
-На момент интеграционных проверок стенд использовал
+Во время исходной интеграционной проверки стенд использовал
 `ghcr.io/tvink2283221337-sys/devops-{users,catalog,lending,frontend}:sha-dded2e25e4aa`.
 Все четыре манифеста проверены. Сборка, миграции и оба smoke-теста этого SHA
 подтверждены [запуском 47906682540](https://github.com/tvink2283221337-sys/Devops-BDiRVS/actions/runs/47906682540).
 Запуски для новых SHA доступны в
 [истории CI рабочей ветки](https://github.com/tvink2283221337-sys/Devops-BDiRVS/actions/workflows/library-ci-cd.yml?query=branch%3Afeature%2Ffinal-integration-devops).
+
+На действующих VM1 и VM2 последовательно развёрнут релиз
+`sha-d655be820eb7`. Манифесты всех четырёх образов и публикация
+подтверждены [запуском 48063042086](https://github.com/tvink2283221337-sys/Devops-BDiRVS/actions/runs/48063042086).
+Полный сценарий Chromium прошёл через оба рабочих HTTPS Gateway.
+Тег `sha-dded2e25e4aa` и снимки конфигурации сохранены для отката.
+Для повторной проверки этого релиза используйте тег Ansible `app_release`
+в `site-post-failover.yml`. Команды, результаты и порядок отката
+приведены в [протоколе финальной интеграции](docs/FINAL_INTEGRATION.md).
 
 ### Проверки и ограничения
 
