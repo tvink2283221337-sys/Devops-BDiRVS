@@ -1,0 +1,18 @@
+---
+- name: Protect infrastructure after database failover
+  hosts: vm1
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+
+  tasks:
+    - name: Check database failover marker
+      ansible.builtin.stat:
+        path: /opt/library/database-failover-active
+      register: failover_marker
+
+    - name: Prevent deployment using obsolete database topology
+      ansible.builtin.assert:
+        that:
+          - not failover_marker.stat.exists
+        fail_msg: "Database failover is active. Original deployment is blocked to prevent split brain."

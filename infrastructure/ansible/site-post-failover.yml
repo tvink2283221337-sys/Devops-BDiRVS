@@ -1,0 +1,147 @@
+---
+- name: Verify fenced database and new standby
+  hosts: vm1
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+
+  tasks:
+    - name: Verify failover marker
+      ansible.builtin.stat:
+        path: /opt/library/database-failover-active
+      register: marker
+
+    - name: Verify old primary is stopped
+      ansible.builtin.command: >-
+        docker inspect
+        --format '{{ "{{" }}.State.Status{{ "}}" }} {{ "{{" }}.HostConfig.RestartPolicy.Name{{ "}}" }}'
+        postgres-primary-postgres-1
+      register: old_primary
+      changed_when: false
+
+    - name: Verify new standby role
+      ansible.builtin.command: >-
+        docker exec postgres-rejoined
+        psql -U postgres -d postgres -Atc
+        'SELECT pg_is_in_recovery();'
+      register: standby_role
+      changed_when: false
+
+    - name: Assert safe VM1 topology
+      ansible.builtin.assert:
+        that:
+          - marker.stat.exists
+          - old_primary.stdout == 'exited no'
+          - standby_role.stdout == 't'
+
+- name: Verify promoted primary
+  hosts: vm2
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+
+  tasks:
+    - name: Check primary role
+      ansible.builtin.command: >-
+        docker exec postgres-standby
+        psql -U postgres -d postgres -Atc
+        'SELECT pg_is_in_recovery();'
+      register: primary_role
+      changed_when: false
+
+    - name: Check reverse streaming replication
+      ansible.builtin.command: >-
+        docker exec postgres-standby
+        psql -U postgres -d postgres -Atc
+        "SELECT count(*) FROM pg_stat_replication
+        WHERE state = 'streaming'
+        AND client_addr = '192.168.56.11';"
+      register: replication
+      changed_when: false
+
+    - name: Assert safe VM2 topology
+      ansible.builtin.assert:
+        that:
+          - primary_role.stdout == 'f'
+          - replication.stdout == '1'
+
+- name: Maintain application services
+  hosts: vm1:vm2
+  become: true
+  serial: 1
+  any_errors_fatal: true
+
+  tasks:
+    - name: Verify current application endpoints
+      ansible.builtin.command:
+        cmd: grep -E '^(PRIMARY_HOST|STANDBY_HOST)=' /opt/library/apps/.env
+      register: endpoints
+      changed_when: false
+
+    - name: Assert correct database routing
+      ansible.builtin.assert:
+        that:
+          - "'PRIMARY_HOST=192.168.56.12' in endpoints.stdout_lines"
+          - "'STANDBY_HOST=192.168.56.11' in endpoints.stdout_lines"
+
+    - name: Validate application configuration
+      ansible.builtin.command:
+        cmd: docker compose -f compose.yml -f workers.yml config --quiet
+        chdir: /opt/library/apps
+      changed_when: false
+      no_log: true
+
+    - name: Ensure application containers are running
+      ansible.builtin.command:
+        cmd: docker compose -f compose.yml -f workers.yml up -d --wait --wait-timeout 120
+        chdir: /opt/library/apps
+      register: app_result
+      changed_when: "'Started' in app_result.stderr or 'Created' in app_result.stderr or 'Recreated' in app_result.stderr"
+
+- name: Maintain central infrastructure
+  hosts: infrastructure
+  become: true
+  any_errors_fatal: true
+
+  tasks:
+    - name: Verify monitoring configuration
+      ansible.builtin.command:
+        cmd: docker compose config --quiet
+        chdir: /opt/library/monitoring
+      changed_when: false
+      no_log: true
+
+    - name: Ensure middleware is running
+      ansible.builtin.command:
+        cmd: docker compose up -d --wait
+        chdir: /opt/library/middleware
+      register: middleware_result
+      changed_when: "'Started' in middleware_result.stderr or 'Created' in middleware_result.stderr or 'Recreated' in middleware_result.stderr"
+
+    - name: Ensure monitoring is running
+      ansible.builtin.command:
+        cmd: docker compose up -d
+        chdir: /opt/library/monitoring
+      register: monitoring_result
+      changed_when: "'Started' in monitoring_result.stderr or 'Created' in monitoring_result.stderr or 'Recreated' in monitoring_result.stderr"
+
+- name: Verify all infrastructure nodes
+  hosts: all
+  become: true
+
+  tasks:
+    - name: List running containers
+      ansible.builtin.command:
+        cmd: docker ps --format "{{ '{{' }}.Names{{ '}}' }}"
+      register: containers
+      changed_when: false
+
+    - name: Report running container count
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: {{ containers.stdout_lines | length }} running containers"
+
+- import_playbook: stage-five-backup.yml
+  tags: [never, backup]
+
+- import_playbook: rollout-d655be8.yml
+  tags: [never, app_release]

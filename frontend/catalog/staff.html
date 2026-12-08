@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Управление каталогом · Библиотека</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="stylesheet" href="./catalog.css">
+  <script type="module" src="./catalog-entry.js"></script>
+</head>
+<body>
+<main class="catalog" data-catalog-page="staff">
+  <nav class="catalog-nav" aria-label="Навигация каталога">
+    <a href="../index.html">Библиотека</a>
+    <a href="./index.html">Каталог</a>
+    <a href="./staff.html" data-staff-link hidden aria-current="page">Управление каталогом</a>
+  </nav>
+  <h1>Управление каталогом</h1>
+  <p data-status role="status"></p>
+  <section data-staff-content hidden>
+    <form class="catalog-filters" data-search>
+      <label class="catalog-wide">Поиск по названию или автору <input name="q" type="search"></label>
+      <label class="catalog-check"><input name="archived" type="checkbox" value="true"> Включить архив</label>
+      <div class="catalog-actions">
+        <button type="submit">Найти</button>
+        <button type="button" data-new-book>Добавить книгу</button>
+      </div>
+    </form>
+    <div data-books class="catalog-staff-books"></div>
+  <nav class="catalog-pagination" data-pagination aria-label="Страницы" hidden>
+    <button type="button" data-previous>Назад</button>
+    <span data-page-label></span>
+    <button type="button" data-next>Далее</button>
+  </nav>
+    <form class="catalog-editor" data-editor hidden>
+      <h2 data-editor-title></h2>
+      <label class="catalog-wide">Название <input name="title" maxlength="500" required></label>
+      <label>Авторы, по одному на строку <textarea name="authors" rows="3" required></textarea></label>
+      <label>Жанры, по одному на строку <textarea name="genres" rows="3"></textarea></label>
+      <label>Год <input name="publication_year" type="number" min="1" required></label>
+      <label>Язык <input name="language" maxlength="64" required></label>
+      <label>ISBN <input name="isbn"></label>
+      <label>Издательство <input name="publisher" maxlength="255"></label>
+      <label class="catalog-wide">URL обложки <input name="cover_url" type="url"></label>
+      <label class="catalog-wide">Описание <textarea name="description" rows="4"></textarea></label>
+      <p class="catalog-wide" data-editor-status role="status"></p>
+      <div class="catalog-actions">
+        <button type="submit">Сохранить</button>
+        <button type="button" data-close-editor>Закрыть</button>
+      </div>
+    </form>
+  </section>
+</main>
+</body>
+</html>

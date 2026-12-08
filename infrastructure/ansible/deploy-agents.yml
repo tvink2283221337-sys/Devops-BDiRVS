@@ -1,0 +1,83 @@
+---
+- name: Deploy distributed monitoring agents
+  hosts: all
+  become: true
+  serial: 1
+
+  vars:
+    node_ips:
+      vm1: 192.168.56.11
+      vm2: 192.168.56.12
+      vm3: 192.168.56.13
+
+  tasks:
+    - name: Create monitoring agents directory
+      ansible.builtin.file:
+        path: /opt/library/agents
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+
+    - name: Configure agents Compose
+      ansible.builtin.copy:
+        content: "{{ lookup('file', '/home/vagrant/ansible/agents-compose.yml') | replace('__NODE_IP__', node_ips[inventory_hostname]) }}"
+        dest: /opt/library/agents/compose.yml
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Configure Alloy node label
+      ansible.builtin.copy:
+        content: "{{ lookup('file', '/home/vagrant/ansible/config.alloy') | replace('__NODE__', inventory_hostname) }}"
+        dest: /opt/library/agents/config.alloy
+        owner: root
+        group: root
+        mode: '0644'
+      register: alloy_config
+
+    - name: Validate Compose configuration
+      ansible.builtin.command:
+        cmd: docker compose config --quiet
+        chdir: /opt/library/agents
+      changed_when: false
+
+    - name: Validate Alloy configuration
+      ansible.builtin.command:
+        cmd: docker compose run --rm --no-deps alloy validate /etc/alloy/config.alloy
+        chdir: /opt/library/agents
+      changed_when: false
+
+    - name: Start monitoring agents
+      ansible.builtin.command:
+        cmd: docker compose up -d
+        chdir: /opt/library/agents
+      register: agents_result
+      changed_when: "'Created' in agents_result.stderr or 'Started' in agents_result.stderr or 'Recreated' in agents_result.stderr"
+
+    - name: Reload Alloy configuration
+      ansible.builtin.command:
+        cmd: docker compose restart alloy
+        chdir: /opt/library/agents
+      when: alloy_config.changed
+
+    - name: Verify cAdvisor metrics
+      ansible.builtin.uri:
+        url: "http://{{ node_ips[inventory_hostname] }}:8082/metrics"
+        status_code: 200
+        timeout: 10
+      register: cadvisor_health
+      until: cadvisor_health.status == 200
+      retries: 10
+      delay: 5
+
+    - name: Check monitoring agents
+      ansible.builtin.command:
+        cmd: docker compose ps
+        chdir: /opt/library/agents
+      register: agents_status
+      changed_when: false
+
+    - name: Show monitoring agents
+      ansible.builtin.debug:
+        var: agents_status.stdout_lines

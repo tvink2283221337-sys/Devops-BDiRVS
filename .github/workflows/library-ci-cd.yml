@@ -5,6 +5,7 @@ on:
     branches:
       - integration
       - main
+      - feature/final-integration-devops
     paths:
       - '.github/workflows/library-ci-cd.yml'
       - 'docker-compose.yml'
@@ -17,6 +18,8 @@ on:
       - 'catalog-service/**'
       - 'lending-service/**'
       - 'frontend/**'
+      - 'load-tests/**'
+      - 'infrastructure/apps/gateway.conf'
       - 'docker-compose.frontend.yml'
       - 'docker-compose.workers.yml'
       - 'docs/CI_CD_STAGE2.md'
@@ -43,8 +46,18 @@ jobs:
       - name: Checkout DevOps configuration
         uses: actions/checkout@v4
         with:
-          persist-credentials: true
+          persist-credentials: false
 
+
+      - name: Set up Node.js for frontend unit tests
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Test frontend session and load fixture helpers
+        run: |
+          node --test frontend/tests/common.test.mjs
+          python3 -B -m unittest discover -s load-tests -p 'test_*.py'
 
       - name: Create CI-only environment (never committed)
         run: python3 scripts/ci/generate-env.py
@@ -166,7 +179,7 @@ jobs:
   publish:
     name: Publish ${{ matrix.name }} image to GHCR
     needs: integration
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/integration' || github.ref == 'refs/heads/main')
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/integration' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/final-integration-devops')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -214,9 +227,7 @@ jobs:
         with:
           context: ${{ matrix.source_dir }}
           push: true
-          tags: |
-            ${{ steps.image.outputs.name }}:${{ steps.image.outputs.tag }}
-            ${{ steps.image.outputs.name }}:devops-latest
+          tags: ${{ steps.image.outputs.name }}:${{ steps.image.outputs.tag }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}

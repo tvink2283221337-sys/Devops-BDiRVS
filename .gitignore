@@ -245,3 +245,4 @@ nginx/certs/*
 
 # Local backup copies
 *.backup
+/infrastructure/.vagrant/

@@ -1,0 +1,20 @@
+---
+- name: Prepare distributed background workers
+  hosts: primary:standby
+  become: true
+
+  tasks:
+    - name: Copy workers configuration
+      ansible.builtin.copy:
+        src: /home/vagrant/ansible/workers.yml
+        dest: /opt/library/apps/workers.yml
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Validate combined Compose configuration
+      ansible.builtin.command:
+        cmd: docker compose -f compose.yml -f workers.yml config --quiet
+        chdir: /opt/library/apps
+      changed_when: false
+      no_log: true

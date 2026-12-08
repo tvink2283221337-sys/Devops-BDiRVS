@@ -1,0 +1,107 @@
+---
+- name: Deploy PostgreSQL Standby
+  hosts: vm2
+  become: true
+
+  vars:
+    standby_dir: /opt/library/postgres-standby
+    primary_host: 192.168.56.11
+    standby_host: 192.168.56.12
+    postgres_image: postgres:16
+
+  tasks:
+    - name: Create PostgreSQL data directory
+      ansible.builtin.file:
+        path: "{{ standby_dir }}/data"
+        state: directory
+        owner: "999"
+        group: "999"
+        mode: "0700"
+
+    - name: Check existing PostgreSQL data
+      ansible.builtin.stat:
+        path: "{{ standby_dir }}/data/PG_VERSION"
+      register: standby_data
+
+    - name: Check standby recovery signal
+      ansible.builtin.stat:
+        path: "{{ standby_dir }}/data/standby.signal"
+      register: standby_signal
+
+    - name: Protect existing PostgreSQL cluster
+      ansible.builtin.assert:
+        that:
+          - standby_data.stat.exists == standby_signal.stat.exists
+        fail_msg: "Existing PostgreSQL data requires manual recovery or role verification. Automatic initialization refused."
+
+    - name: Create base backup from Primary
+      ansible.builtin.command:
+        argv:
+          - docker
+          - run
+          - --rm
+          - --network
+          - host
+          - --user
+          - "999:999"
+          - -v
+          - "{{ standby_dir }}/data:/var/lib/postgresql/data"
+          - -v
+          - "{{ standby_dir }}/.pgpass:/tmp/.pgpass:ro"
+          - "{{ postgres_image }}"
+          - pg_basebackup
+          - -d
+          - "host={{ primary_host }} port=5432 user=library_replicator passfile=/tmp/.pgpass application_name=library_standby"
+          - -D
+          - /var/lib/postgresql/data
+          - -Fp
+          - -Xs
+          - -P
+          - -R
+          - -w
+        creates: "{{ standby_dir }}/data/standby.signal"
+
+    - name: Check whether standby container exists
+      ansible.builtin.command:
+        argv:
+          - docker
+          - container
+          - inspect
+          - postgres-standby
+      register: standby_container
+      changed_when: false
+      failed_when: standby_container.rc not in [0, 1]
+
+    - name: Start PostgreSQL Standby container
+      ansible.builtin.command:
+        argv:
+          - docker
+          - run
+          - -d
+          - --name
+          - postgres-standby
+          - --restart
+          - unless-stopped
+          - --network
+          - host
+          - --user
+          - "999:999"
+          - -v
+          - "{{ standby_dir }}/data:/var/lib/postgresql/data"
+          - -v
+          - "{{ standby_dir }}/.pgpass:/tmp/.pgpass:ro"
+          - "{{ postgres_image }}"
+          - postgres
+          - -c
+          - "listen_addresses=localhost,{{ standby_host }}"
+      when: standby_container.rc != 0
+
+    - name: Start existing standby if stopped
+      ansible.builtin.command:
+        argv:
+          - docker
+          - start
+          - postgres-standby
+      when:
+        - standby_container.rc == 0
+        - not (standby_container.stdout | from_json)[0].State.Running

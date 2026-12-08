@@ -1,0 +1,41 @@
+---
+- name: Validate and roll out the post-failover application release
+  hosts: vm1:vm2
+  order: sorted
+  serial: 1
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+  vars:
+    release_mode: "{{ 'apply' if library_release_approved | default(false) | bool else 'check' }}"
+  tasks:
+    - name: Create private rollout directory
+      ansible.builtin.file:
+        path: /opt/library/app-release-d655be8
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+
+    - name: Stage gateway and rollout script
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../apps/{{ item }}"
+        dest: "/opt/library/app-release-d655be8/{{ item }}"
+        mode: '0600'
+      loop:
+        - gateway.conf
+        - rollout-d655be8.sh
+
+    - name: Run release preflight or approved rollout
+      ansible.builtin.command:
+        argv:
+          - /bin/bash
+          - /opt/library/app-release-d655be8/rollout-d655be8.sh
+          - "{{ release_mode }}"
+          - /opt/library/app-release-d655be8/gateway.conf
+      register: rollout_result
+      changed_when: "'rollout verified,' in rollout_result.stdout"
+
+    - name: Report release result
+      ansible.builtin.debug:
+        var: rollout_result.stdout_lines

@@ -1,23 +1,46 @@
 <!doctype html>
 <html lang="ru">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111c2d"><title>Каталог книг — Library Hub</title><link rel="stylesheet" href="/assets/app.css"><script src="/assets/app.js" defer></script></head>
-<body data-page="catalog">
-  <header id="site-header"></header>
-  <main class="container page">
-    <section class="page-title"><span class="eyebrow">CATALOG SERVICE</span><h1>Найди свою <em>следующую книгу.</em></h1><p>Ищи по названию или автору, проверяй остаток и бронируй доступные книги.</p></section>
-    <section class="search-panel panel"><form id="catalog-search" class="search-row"><label class="grow"><span class="sr-only">Поиск книги</span><input id="book-query" name="q" type="search" placeholder="Название, автор или ключевое слово…" autocomplete="off"></label><button class="btn primary" type="submit">Найти</button><button class="btn ghost" type="button" id="catalog-refresh">Обновить остатки</button></form><p class="muted tiny">Остатки обновляются асинхронно после операций Lending через RabbitMQ.</p></section>
-    <div class="section-heading catalog-heading"><div><span class="eyebrow">БИБЛИОТЕЧНЫЙ ФОНД</span><h2>Книги <span id="books-total" class="total-count"></span></h2></div><span id="catalog-page-status" class="muted"></span></div>
-    <section id="books-list" class="book-grid" aria-live="polite"><p class="muted">Загрузка книг…</p></section>
-    <div class="pagination"><button class="btn ghost" id="books-prev" disabled>← Назад</button><span id="books-page-label">Страница 1</span><button class="btn ghost" id="books-next" disabled>Вперёд →</button></div>
-    <section id="catalog-staff" class="section panel" hidden><span class="eyebrow">ДЛЯ СОТРУДНИКОВ</span><h2>Добавить книгу</h2><p class="muted">После создания книги добавьте физические экземпляры на странице выдачи.</p>
-      <form id="book-create-form" class="form-stack">
-        <label>Название <input name="title" required maxlength="500" placeholder="Название книги"></label>
-        <div class="two-col"><label>Авторы (через запятую) <input name="authors" required placeholder="Автор 1, Автор 2"></label><label>Жанры (через запятую) <input name="genres" required placeholder="Фантастика, Приключения"></label></div>
-        <div class="two-col"><label>Год издания <input name="publication_year" type="number" min="1" max="2200" required value="2024"></label><label>Язык <input name="language" required value="ru"></label></div>
-        <label>Описание <textarea name="description" rows="3" placeholder="Краткое описание (необязательно)"></textarea></label>
-        <button type="submit" class="btn primary">Добавить в каталог</button>
-      </form>
-    </section>
-  </main>
-  <footer id="site-footer"></footer><div id="toast-region" role="status" aria-live="polite"></div>
-</body></html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Каталог · Библиотека</title>
+  <link rel="stylesheet" href="../assets/style.css">
+  <link rel="stylesheet" href="./catalog.css">
+  <script type="module" src="./catalog-entry.js"></script>
+</head>
+<body>
+<main class="catalog" data-catalog-page="list">
+  <nav class="catalog-nav" aria-label="Навигация каталога">
+    <a href="../index.html">Библиотека</a>
+    <a href="./index.html" aria-current="page">Каталог</a>
+    <a href="./staff.html" data-staff-link hidden>Управление каталогом</a>
+  </nav>
+  <h1>Каталог книг</h1>
+  <form class="catalog-filters" data-search>
+    <label class="catalog-wide">Поиск по названию или автору <input name="q" type="search"></label>
+    <label>Автор <input name="author" type="search"></label>
+    <label>ISBN <input name="isbn"></label>
+    <label>Жанр <input name="genre" list="catalog-genres"></label>
+    <datalist id="catalog-genres"></datalist>
+    <label>Год <input name="year" type="number" min="1"></label>
+    <label>Язык <input name="language"></label>
+    <label>Наличие
+      <select name="available">
+        <option value="">Любое</option>
+        <option value="true">Есть в наличии</option>
+        <option value="false">Нет в наличии</option>
+      </select>
+    </label>
+    <div class="catalog-actions"><button type="submit">Найти</button><button type="reset">Сбросить</button></div>
+  </form>
+  <p class="catalog-warning" data-warning role="status" hidden></p>
+  <p data-status role="status"></p>
+  <section class="catalog-grid" data-books aria-label="Книги"></section>
+  <nav class="catalog-pagination" data-pagination aria-label="Страницы" hidden>
+    <button type="button" data-previous>Назад</button>
+    <span data-page-label></span>
+    <button type="button" data-next>Далее</button>
+  </nav>
+</main>
+</body>
+</html>

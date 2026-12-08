@@ -1,0 +1,350 @@
+function element(tag, content) {
+  const node = document.createElement(tag);
+  if (content !== undefined) node.textContent = content;
+  return node;
+}
+
+function message(error) {
+  return error?.error?.message ?? error?.message ?? "Не удалось выполнить запрос.";
+}
+
+function setWarning(root, degraded) {
+  const warning = root.querySelector("[data-warning]");
+  warning.hidden = !degraded;
+  warning.textContent = degraded ? "Каталог показывает сохранённые данные. Наличие могло измениться." : "";
+}
+
+async function publicRead(fetchPublic, path) {
+  let response;
+  let body;
+  try {
+    response = await fetchPublic(path, { credentials: "omit", cache: "no-store" });
+    body = await response.json();
+  } catch {
+    throw new Error("Каталог недоступен. Повторите запрос позже.");
+  }
+  if (!response.ok) throw new Error(body?.error?.message ?? "Каталог недоступен.");
+  return { body, degraded: response.headers.get("X-Catalog-Degraded") };
+}
+
+function cover(book) {
+  const container = element("div");
+  container.className = "catalog-cover";
+  const placeholder = element("span", "Нет обложки");
+  container.append(placeholder);
+  if (!book.cover_url || !URL.canParse(book.cover_url)) return container;
+
+  const url = new URL(book.cover_url);
+  if (!["http:", "https:"].includes(url.protocol)) return container;
+  const image = element("img");
+  image.alt = `Обложка книги «${book.title}»`;
+  image.loading = "lazy";
+  image.addEventListener("error", () => {
+    image.remove();
+    placeholder.hidden = false;
+  }, { once: true });
+  image.addEventListener("load", () => { placeholder.hidden = true; }, { once: true });
+  image.src = url.href;
+  container.append(image);
+  return container;
+}
+
+function credits(book) {
+  const parts = [element("p", book.authors.join(", "))];
+  if (book.genres.length) parts.push(element("p", book.genres.join(", ")));
+  return parts;
+}
+
+function stockInfo(stock) {
+  const availability = element("p", `В наличии: ${stock.available} из ${stock.total}`);
+  const label = element("p", "Снимок наличия: ");
+  label.className = "catalog-stock-time";
+  const stamp = element("time", new Intl.DateTimeFormat("ru-RU", {
+    dateStyle: "medium", timeStyle: "short",
+  }).format(new Date(stock.as_of)));
+  stamp.dateTime = stock.as_of;
+  label.append(stamp);
+  return [availability, label];
+}
+
+function card(book) {
+  const node = element("article");
+  node.className = "catalog-card";
+  const title = element("h2");
+  const link = element("a", book.title);
+  link.href = `./book.html?id=${encodeURIComponent(book.id)}`;
+  title.append(link);
+  node.append(cover(book), title, ...credits(book), ...stockInfo(book.stock));
+  return node;
+}
+
+function paginator(root, load) {
+  const controls = root.querySelector("[data-pagination]");
+  const previous = controls.querySelector("[data-previous]");
+  const next = controls.querySelector("[data-next]");
+  let page = 1;
+  previous.addEventListener("click", () => void load(page - 1));
+  next.addEventListener("click", () => void load(page + 1));
+  return (list) => {
+    page = list?.page ?? 1;
+    const pages = Math.max(1, Math.ceil((list?.total ?? 0) / (list?.page_size ?? 20)));
+    controls.hidden = !list || pages <= 1;
+    previous.disabled = page <= 1;
+    next.disabled = page >= pages;
+    controls.querySelector("[data-page-label]").textContent = `Страница ${page} из ${pages}`;
+  };
+}
+
+function paramsFor(form, page) {
+  const params = new URLSearchParams({ page });
+  for (const [name, value] of new FormData(form)) {
+    if (value.trim()) params.set(name, value.trim());
+  }
+  return params;
+}
+
+async function showList(root, fetchPublic) {
+  const form = root.querySelector("[data-search]");
+  const slot = root.querySelector("[data-books]");
+  const status = root.querySelector("[data-status]");
+  let requestNumber = 0;
+  const updatePage = paginator(root, load);
+
+  async function load(page = 1) {
+    const current = ++requestNumber;
+    status.textContent = "Загрузка книг…";
+    try {
+      const { body, degraded } = await publicRead(fetchPublic, `/catalog/books?${paramsFor(form, page)}`);
+      if (current !== requestNumber) return;
+      setWarning(root, degraded);
+      slot.replaceChildren(...body.items.map(card));
+      status.textContent = body.total ? `Найдено: ${body.total}` : "Книги не найдены.";
+      updatePage(body);
+    } catch (error) {
+      if (current !== requestNumber) return;
+      slot.replaceChildren();
+      setWarning(root, null);
+      status.textContent = message(error);
+      updatePage(null);
+    }
+  }
+
+  form.addEventListener("submit", (event) => { event.preventDefault(); void load(); });
+  form.addEventListener("reset", () => setTimeout(() => void load(), 0));
+  form.elements.year.max = new Date().getUTCFullYear();
+
+  void publicRead(fetchPublic, "/catalog/genres?page=1&page_size=100").then(({ body }) => {
+    const genres = root.querySelector("#catalog-genres");
+    genres.replaceChildren(...body.items.map(({ name }) => {
+      const option = element("option");
+      option.value = name;
+      return option;
+    }));
+  }).catch(() => {
+    // Genre names can still be entered directly when suggestions are unavailable.
+  });
+  await load();
+}
+
+function addReservation(slot, book, api) {
+  const button = element("button", "Забронировать");
+  button.type = "button";
+  const status = element("p");
+  status.setAttribute("role", "status");
+  let key;
+  button.addEventListener("click", async () => {
+    if (button.disabled) return;
+    button.disabled = true;
+    status.textContent = "";
+    try {
+      key ??= crypto.randomUUID();
+      const result = await api("/lending/reservations", {
+        method: "POST", body: { book_id: book.id }, idempotencyKey: key,
+      });
+      status.textContent = result.status === "waiting"
+        ? `Бронь в очереди. Позиция: ${result.queue_position}.`
+        : "Бронь готова.";
+    } catch (error) {
+      status.textContent = message(error);
+      button.disabled = false;
+    }
+  });
+  slot.append(button, status);
+}
+
+async function showBook(root, fetchPublic, api, user) {
+  const status = root.querySelector("[data-status]");
+  const id = new URLSearchParams(location.search).get("id") ?? "";
+  if (!/^[1-9][0-9]*$/.test(id)) {
+    status.textContent = "Книга не найдена.";
+    return;
+  }
+  status.textContent = "Загрузка книги…";
+  try {
+    const { body: book, degraded } = await publicRead(fetchPublic, `/catalog/books/${id}`);
+    const body = element("div");
+    const details = element("dl");
+    for (const [label, value] of [
+      ["Год издания", book.publication_year], ["Язык", book.language],
+      ["Издательство", book.publisher], ["ISBN", book.isbn],
+    ]) {
+      if (value !== null && value !== undefined) details.append(element("dt", label), element("dd", value));
+    }
+    body.append(element("h1", book.title), ...credits(book), ...stockInfo(book.stock), details);
+    if (book.description) {
+      const description = element("p", book.description);
+      description.className = "catalog-description";
+      body.append(description);
+    }
+    if (user?.role === "reader") addReservation(body, book, api);
+    root.querySelector("[data-book]").append(cover(book), body);
+    setWarning(root, degraded);
+    status.textContent = "";
+  } catch (error) {
+    status.textContent = message(error);
+  }
+}
+
+function editorData(form) {
+  const data = new FormData(form);
+  const input = (name) => data.get(name).trim();
+  const names = (name) => input(name).split(/\r?\n/).map((name) => name.trim()).filter(Boolean);
+  return {
+    title: input("title"), authors: names("authors"), genres: names("genres"),
+    publication_year: Number(input("publication_year")), language: input("language"),
+    isbn: input("isbn") || null, description: input("description") || null,
+    publisher: input("publisher") || null, cover_url: input("cover_url") || null,
+  };
+}
+
+async function showStaff(root, api, user) {
+  const status = root.querySelector("[data-status]");
+  if (!["librarian", "admin"].includes(user?.role)) {
+    status.textContent = "Для управления каталогом войдите как сотрудник.";
+    return;
+  }
+  root.querySelector("[data-staff-content]").hidden = false;
+  const form = root.querySelector("[data-search]");
+  const editor = root.querySelector("[data-editor]");
+  const editorStatus = editor.querySelector("[data-editor-status]");
+  const results = root.querySelector("[data-books]");
+  const updatePage = paginator(root, load);
+  let selectedBook = null;
+  let requestNumber = 0;
+
+  function openEditor(book = null) {
+    editor.reset();
+    editor.elements.publication_year.max = new Date().getUTCFullYear();
+    selectedBook = book;
+    if (book) {
+      for (const field of Object.keys(editorData(editor))) {
+        const value = book[field];
+        editor.elements[field].value = Array.isArray(value) ? value.join("\n") : value ?? "";
+      }
+    }
+    editor.querySelector("[data-editor-title]").textContent = book ? "Редактирование книги" : "Новая книга";
+    editorStatus.textContent = "";
+    editor.hidden = false;
+    editor.elements.title.focus();
+  }
+
+  function staffItem(book) {
+    const node = element("article");
+    node.className = "catalog-staff-item";
+    const information = element("div");
+    information.append(element("h2", book.title), element("span", book.authors.join(", ")));
+    const actions = element("div");
+    actions.className = "catalog-actions";
+    const edit = element("button", "Редактировать");
+    edit.type = "button";
+    edit.addEventListener("click", () => openEditor(book));
+    actions.append(edit);
+    if (book.archived_at) {
+      actions.append(element("span", "В архиве"));
+    } else {
+      const archive = element("button", "Архивировать");
+      archive.type = "button";
+      archive.addEventListener("click", async () => {
+        if (!confirm(`Архивировать «${book.title}»?`)) return;
+        archive.disabled = true;
+        try {
+          await api(`/catalog/books/${book.id}/archive`, { method: "POST" });
+          if (selectedBook?.id === book.id) editor.hidden = true;
+          await load();
+        } catch (error) {
+          status.textContent = message(error);
+          archive.disabled = false;
+        }
+      });
+      actions.append(archive);
+    }
+    node.append(information, actions);
+    return node;
+  }
+
+  async function load(page = 1) {
+    const current = ++requestNumber;
+    status.textContent = "Загрузка книг…";
+    try {
+      const list = await api(`/catalog/staff/books?${paramsFor(form, page)}`);
+      if (current !== requestNumber) return;
+      results.replaceChildren(...list.items.map(staffItem));
+      status.textContent = list.total ? `Найдено: ${list.total}` : "Книги не найдены.";
+      updatePage(list);
+    } catch (error) {
+      if (current !== requestNumber) return;
+      results.replaceChildren();
+      status.textContent = message(error);
+      updatePage(null);
+    }
+  }
+
+  root.querySelector("[data-new-book]").addEventListener("click", () => openEditor());
+  root.querySelector("[data-close-editor]").addEventListener("click", () => { editor.hidden = true; });
+  form.addEventListener("submit", (event) => { event.preventDefault(); void load(); });
+  editor.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const submit = editor.querySelector('button[type="submit"]');
+    if (submit.disabled) return;
+    submit.disabled = true;
+    editorStatus.textContent = "";
+    const data = editorData(editor);
+    const book = selectedBook;
+    try {
+      if (book) {
+        const patch = Object.fromEntries(Object.entries(data).filter(
+          ([field, value]) => JSON.stringify(value) !== JSON.stringify(book[field]),
+        ));
+        if (Object.keys(patch).length) await api(`/catalog/books/${book.id}`, { method: "PATCH", body: patch });
+      } else {
+        await api("/catalog/books", { method: "POST", body: data });
+      }
+      editor.hidden = true;
+      await load();
+    } catch (error) {
+      editorStatus.textContent = message(error);
+    } finally {
+      submit.disabled = false;
+    }
+  });
+  await load();
+}
+
+export async function startCatalog({ api, getUser, fetchPublic = fetch }) {
+  const root = document.querySelector("[data-catalog-page]");
+  const page = root.dataset.catalogPage;
+  const userPromise = Promise.resolve().then(getUser).catch(() => null);
+  if (page === "list") {
+    await Promise.all([
+      showList(root, fetchPublic),
+      userPromise.then((user) => {
+        root.querySelector("[data-staff-link]").hidden = !["librarian", "admin"].includes(user?.role);
+      }),
+    ]);
+    return;
+  }
+  const user = await userPromise;
+  root.querySelector("[data-staff-link]").hidden = !["librarian", "admin"].includes(user?.role);
+  if (page === "book") await showBook(root, fetchPublic, api, user);
+  if (page === "staff") await showStaff(root, api, user);
+}

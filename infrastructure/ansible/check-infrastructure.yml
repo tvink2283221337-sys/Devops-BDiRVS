@@ -1,0 +1,12 @@
+---
+- name: Check library infrastructure
+  hosts: all
+  gather_facts: true
+
+  tasks:
+    - name: Check Ansible connection
+      ansible.builtin.ping:
+
+    - name: Display machine information
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} / {{ ansible_hostname }} / {{ ansible_memtotal_mb }} MB RAM"

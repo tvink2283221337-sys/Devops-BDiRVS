@@ -1,0 +1,34 @@
+rule_files:
+  - backup-alerts.yml
+evaluation_interval: 30s
+tests:
+  - interval: 30s
+    input_series:
+      - series: 'up{job="library-backup"}'
+        values: 1+0x40
+      - series: library_backup_last_run_success
+        values: 0+0x40
+      - series: library_backup_last_success_timestamp_seconds
+        values: 0+0x40
+      - series: library_wal_archive_enabled
+        values: 1+0x40
+      - series: library_wal_archive_last_segment_timestamp_seconds
+        values: 0+0x40
+      - series: library_wal_archive_failures_total
+        values: 0 1+0x39
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: LibraryPhysicalBackupFailedOrStale
+        exp_alerts:
+          - exp_labels: {}
+      - eval_time: 5m
+        alertname: LibraryWalArchiveErrors
+        exp_alerts:
+          - exp_labels: {}
+      - eval_time: 17m
+        alertname: LibraryWalArchiveStale
+        exp_alerts:
+          - exp_labels: {}
+      - eval_time: 17m
+        alertname: LibraryBackupMetricsUnavailable
+        exp_alerts: []

@@ -1,0 +1,18 @@
+groups:
+  - name: library-backup
+    rules:
+      - alert: LibraryBackupMetricsUnavailable
+        expr: up{job="library-backup"} == 0 or absent(up{job="library-backup"})
+        for: 2m
+      - alert: LibraryPhysicalBackupFailedOrStale
+        expr: library_backup_last_run_success == 0 or time() - library_backup_last_success_timestamp_seconds > 93600
+        for: 5m
+      - alert: LibraryWalArchiveStale
+        expr: library_wal_archive_enabled == 0 or time() - library_wal_archive_last_segment_timestamp_seconds > 900
+        for: 1m
+      - alert: LibraryWalArchiveErrors
+        expr: increase(library_wal_archive_failures_total[15m]) > 0 or library_wal_archive_status_up == 0 or library_wal_archive_pending_files > 2
+        for: 1m
+      - alert: LibraryBackupStorageLow
+        expr: library_backup_storage_free_bytes < 5368709120
+        for: 5m

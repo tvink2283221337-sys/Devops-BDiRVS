@@ -1,0 +1,118 @@
+---
+- name: Configure private infrastructure firewall
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Install library firewall script
+      ansible.builtin.copy:
+        dest: /usr/local/sbin/library-firewall
+        owner: root
+        group: root
+        mode: '0750'
+        content: |
+          #!/bin/bash
+          set -euo pipefail
+
+          NODE="{{ inventory_hostname }}"
+
+          iptables -w -N LIBRARY-DOCKER 2>/dev/null || true
+          iptables -w -F LIBRARY-DOCKER
+
+          iptables -w -N LIBRARY-INPUT 2>/dev/null || true
+          iptables -w -F LIBRARY-INPUT
+
+          iptables -w -A LIBRARY-DOCKER \
+            -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
+
+          iptables -w -A LIBRARY-INPUT \
+            -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
+
+          protect_docker_port() {
+            local port="$1"
+            shift
+
+            for source in "$@"; do
+              iptables -w -A LIBRARY-DOCKER \
+                -i enp0s8 -s "$source" -p tcp \
+                -m conntrack --ctorigdstport "$port" \
+                -j RETURN
+            done
+
+            for iface in enp0s8 enp0s3; do
+              iptables -w -A LIBRARY-DOCKER \
+                -i "$iface" -p tcp \
+                -m conntrack --ctdir ORIGINAL \
+                --ctorigdstport "$port" -j DROP
+            done
+          }
+
+          if [ "$NODE" = vm1 ] || [ "$NODE" = vm2 ]; then
+            for port in 8001 8002 8003 8081 5432; do
+              protect_docker_port "$port" \
+                192.168.56.11/32 \
+                192.168.56.12/32 \
+                192.168.56.13/32
+            done
+          fi
+
+          if [ "$NODE" = vm3 ]; then
+            for port in 6379 5672 15672 3100; do
+              protect_docker_port "$port" \
+                192.168.56.11/32 \
+                192.168.56.12/32
+            done
+          fi
+
+          if [ "$NODE" = vm1 ] || [ "$NODE" = vm2 ]; then
+            for source in 192.168.56.11/32 192.168.56.12/32 192.168.56.13/32; do
+              iptables -w -A LIBRARY-INPUT \
+                -i enp0s8 -s "$source" \
+                -p tcp --dport 5432 -j RETURN
+            done
+
+            for iface in enp0s8 enp0s3; do
+              iptables -w -A LIBRARY-INPUT \
+                -i "$iface" -p tcp --dport 5432 -j DROP
+            done
+          fi
+
+          protect_docker_port 8082 192.168.56.13/32
+          protect_docker_port 8083 192.168.56.13/32
+
+          iptables -w -A LIBRARY-DOCKER -j RETURN
+          iptables -w -A LIBRARY-INPUT -j RETURN
+
+          iptables -w -C DOCKER-USER -j LIBRARY-DOCKER 2>/dev/null ||
+            iptables -w -I DOCKER-USER 1 -j LIBRARY-DOCKER
+
+          iptables -w -C INPUT -j LIBRARY-INPUT 2>/dev/null ||
+            iptables -w -I INPUT 1 -j LIBRARY-INPUT
+      register: firewall_script
+
+    - name: Install persistent firewall service
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/library-firewall.service
+        mode: '0644'
+        content: |
+          [Unit]
+          Description=Library infrastructure firewall
+          After=docker.service network-online.target
+          Requires=docker.service
+          PartOf=docker.service
+
+          [Service]
+          Type=oneshot
+          ExecStart=/usr/local/sbin/library-firewall
+          RemainAfterExit=yes
+
+          [Install]
+          WantedBy=multi-user.target
+      register: firewall_unit
+
+    - name: Enable and apply firewall
+      ansible.builtin.systemd:
+        name: library-firewall.service
+        daemon_reload: true
+        enabled: true
+        state: "{{ 'restarted' if firewall_script.changed or firewall_unit.changed else 'started' }}"

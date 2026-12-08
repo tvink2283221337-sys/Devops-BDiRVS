@@ -1,0 +1,75 @@
+---
+- name: Deploy central infrastructure monitoring
+  hosts: infrastructure
+  become: true
+
+  tasks:
+    - name: Create monitoring directory
+      ansible.builtin.file:
+        path: /opt/library/monitoring
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+
+    - name: Copy monitoring configuration
+      ansible.builtin.copy:
+        src: /home/vagrant/ansible/distributed-monitoring/
+        dest: /opt/library/monitoring/
+        owner: root
+        group: root
+        mode: '0644'
+        directory_mode: '0755'
+      register: monitoring_config
+
+    - name: Generate Grafana password once
+      ansible.builtin.shell: |
+        umask 077
+        echo "GRAFANA_ADMIN_PASSWORD=$(openssl rand -hex 24)" > /opt/library/monitoring/.env
+      args:
+        creates: /opt/library/monitoring/.env
+      no_log: true
+
+    - name: Protect monitoring credentials
+      ansible.builtin.file:
+        path: /opt/library/monitoring/.env
+        owner: root
+        group: root
+        mode: '0600'
+
+    - name: Validate monitoring Compose configuration
+      ansible.builtin.command:
+        cmd: docker compose config --quiet
+        chdir: /opt/library/monitoring
+      changed_when: false
+      no_log: true
+
+    - name: Validate Prometheus configuration
+      ansible.builtin.command:
+        cmd: docker compose run --rm --no-deps --entrypoint /bin/promtool prometheus check config /etc/prometheus/prometheus.yml
+        chdir: /opt/library/monitoring
+      changed_when: false
+
+    - name: Start central monitoring
+      ansible.builtin.command:
+        cmd: docker compose up -d
+        chdir: /opt/library/monitoring
+      register: monitoring_result
+      changed_when: "'Created' in monitoring_result.stderr or 'Started' in monitoring_result.stderr or 'Recreated' in monitoring_result.stderr"
+
+    - name: Apply updated monitoring configuration
+      ansible.builtin.command:
+        cmd: docker compose up -d --force-recreate --no-deps prometheus loki grafana blackbox-exporter
+        chdir: /opt/library/monitoring
+      when: monitoring_config.changed
+
+    - name: Check monitoring containers
+      ansible.builtin.command:
+        cmd: docker compose ps
+        chdir: /opt/library/monitoring
+      register: monitoring_status
+      changed_when: false
+
+    - name: Show monitoring status
+      ansible.builtin.debug:
+        var: monitoring_status.stdout_lines
