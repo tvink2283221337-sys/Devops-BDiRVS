@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 540" role="img" aria-labelledby="title">
+<title id="title">Остров сокровищ — демонстрационная обложка</title>
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#34301e"/><stop offset="1" stop-color="#706040"/></linearGradient></defs>
+<path fill="url(#sky)" d="M0 0h360v540H0z"/>
+<path d="M0 315q70 30 118 0t108 0 134 0v225H0Z" fill="#25484b"/><path fill="#a28a5c" d="M45 386l45-47 57 11 34-45 29 51 53-7 50 43-56 35-65-11-47 23-48-23z"/><path d="M95 398q71 29 133-39" fill="none" stroke="#694e3e" stroke-width="3" stroke-dasharray="7 7"/><path d="m223 353 15 14m0-15-15 16" stroke="#d35540" stroke-width="5"/>
+<rect x="15" y="15" width="330" height="510" rx="3" fill="none" stroke="#f7dfa6" stroke-opacity=".65"/>
+<g text-anchor="middle" fill="#f7dfa6" font-family="Georgia,serif">
+<text x="180" y="64" font-family="sans-serif" font-size="12" letter-spacing="1.4">РОБЕРТ ЛЬЮИС СТИВЕНСОН</text>
+<text x="180" y="142" font-size="48">Остров</text><text x="180" y="198" font-size="48">сокровищ</text>
+</g><path d="M153 249h54" stroke="#f7dfa6"/>
+</svg>

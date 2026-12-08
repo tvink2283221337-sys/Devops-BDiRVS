@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 540" role="img" aria-labelledby="title">
+<title id="title">Алиса в Стране чудес — демонстрационная обложка</title>
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#22204b"/><stop offset="1" stop-color="#744b79"/></linearGradient></defs>
+<path fill="url(#sky)" d="M0 0h360v540H0z"/>
+<circle cx="180" cy="365" r="59" fill="none" stroke="#f1b8d5" stroke-width="7"/><path d="M180 319v48l30 19M180 280v29" stroke="#f1b8d5" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="180" cy="279" r="11" fill="none" stroke="#f1b8d5" stroke-width="5"/><path fill="#e8a5bd" d="m76 320 8 8-8 8-8-8zm192 35 10 10-10 10-10-10zm12-63 5 5-5 5-5-5z"/>
+<rect x="15" y="15" width="330" height="510" rx="3" fill="none" stroke="#fbd8ee" stroke-opacity=".65"/>
+<g text-anchor="middle" fill="#fbd8ee" font-family="Georgia,serif">
+<text x="180" y="64" font-family="sans-serif" font-size="12" letter-spacing="1.4">ЛЬЮИС КЭРРОЛЛ</text>
+<text x="180" y="142" font-size="48">Алиса</text><text x="180" y="198" font-size="35">в Стране чудес</text>
+</g><path d="M153 249h54" stroke="#fbd8ee"/>
+</svg>

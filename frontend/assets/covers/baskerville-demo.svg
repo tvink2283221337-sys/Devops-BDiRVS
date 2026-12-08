@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 540" role="img" aria-labelledby="title">
+<title id="title">Собака Баскервилей — демонстрационная обложка</title>
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#1c232e"/><stop offset="1" stop-color="#3a5253"/></linearGradient></defs>
+<path fill="url(#sky)" d="M0 0h360v540H0z"/>
+<circle cx="245" cy="322" r="35" fill="#d3dfbd"/><path fill="#294142" d="M0 382 70 364 111 387 183 356 256 383 303 360 360 372v168H0Z"/><path fill="#142327" d="M48 421q44-4 78-23l41-34 19-36 10 30 26 6 22 19-14 15-40-1-15 29-41 20H63Z"/><circle cx="205" cy="378" r="3" fill="#e3bf77"/><path d="M10 449q52-13 102-6m101-10q49-12 134-4" stroke="#abc3ac" stroke-width="2" fill="none" opacity=".54"/>
+<rect x="15" y="15" width="330" height="510" rx="3" fill="none" stroke="#e0e9d1" stroke-opacity=".65"/>
+<g text-anchor="middle" fill="#e0e9d1" font-family="Georgia,serif">
+<text x="180" y="64" font-family="sans-serif" font-size="12" letter-spacing="1.4">АРТУР КОНАН ДОЙЛ</text>
+<text x="180" y="142" font-size="48">Собака</text><text x="180" y="198" font-size="48">Баскервилей</text>
+</g><path d="M153 249h54" stroke="#e0e9d1"/>
+</svg>
