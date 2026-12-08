@@ -172,7 +172,7 @@ Replication then successfully resumed on timeline 2.
 - All three VMs run on one physical host.
 - Authenticated API write rejection during the original primary outage was not separately tested.
 - Logical backup restoration does not constitute point-in-time recovery.
-- Continuous WAL archiving and formal RPO/RTO validation belong to the backup stage.
+- Continuous WAL archiving and the isolated recovery drill are documented in [Stage 5](BACKUP_PITR.md).
 - High-load performance validation belongs to a separate testing stage.
 
 No database passwords, private keys or backup contents
