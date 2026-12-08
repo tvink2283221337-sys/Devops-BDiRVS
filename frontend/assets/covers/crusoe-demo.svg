@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 540" role="img" aria-labelledby="title">
+  <title id="title">Робинзон Крузо — демонстрационная обложка</title>
+  <defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#15404a"/><stop offset="1" stop-color="#477775"/></linearGradient></defs>
+  <path fill="url(#bg)" d="M0 0h360v540H0z"/>
+  <circle cx="260" cy="313" r="26" fill="#f0c87d"/><path d="M20 413q156-75 318 0-159 42-318 0Z" fill="#b79860"/><path d="M179 409q17-44 15-96m0 0q-28-24-59 1m59-1q-6-44-48-39m48 39q29-44 65-19m-65 19q39-21 60 22" stroke="#244438" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <rect x="15" y="15" width="330" height="510" rx="3" fill="none" stroke="#f6dda7" stroke-opacity=".65"/>
+  <g fill="#f6dda7" font-family="Georgia,serif" text-anchor="middle">
+    <text x="180" y="66" font-family="sans-serif" font-size="11" letter-spacing="1.1">ДАНИЭЛЬ ДЕФО</text>
+    <text x="180" y="139" font-size="47">Робинзон</text><text x="180" y="196" font-size="47">Крузо</text>
+  </g>
+  <path d="M150 247h60" stroke="#f6dda7"/>
+</svg>

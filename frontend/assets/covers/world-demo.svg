@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 540" role="img" aria-labelledby="title">
+  <title id="title">Вокруг света за 80 дней — демонстрационная обложка</title>
+  <defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#442a20"/><stop offset="1" stop-color="#825146"/></linearGradient></defs>
+  <path fill="url(#bg)" d="M0 0h360v540H0z"/>
+  <circle cx="178" cy="351" r="64" fill="none" stroke="#ffdf9c" stroke-width="3"/><ellipse cx="178" cy="351" rx="32" ry="64" fill="none" stroke="#ffdf9c" stroke-width="2"/><path d="M114 351h128M130 320q48 13 96 0m-96 62q48-13 96 0" stroke="#ffdf9c" stroke-width="2" fill="none"/><circle cx="222" cy="319" r="8" fill="#e67b50"/>
+  <rect x="15" y="15" width="330" height="510" rx="3" fill="none" stroke="#ffdf9c" stroke-opacity=".65"/>
+  <g fill="#ffdf9c" font-family="Georgia,serif" text-anchor="middle">
+    <text x="180" y="66" font-family="sans-serif" font-size="11" letter-spacing="1.1">ЖЮЛЬ ВЕРН</text>
+    <text x="180" y="139" font-size="37">Вокруг света</text><text x="180" y="196" font-size="47">за 80 дней</text>
+  </g>
+  <path d="M150 247h60" stroke="#ffdf9c"/>
+</svg>
