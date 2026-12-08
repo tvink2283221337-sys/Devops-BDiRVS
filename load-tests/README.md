@@ -23,3 +23,13 @@ k6 run reservations.js
 - Реальный запуск формирует `search-result.json` и `reservations-result.json`. Приложите их к отчёту с датой, версией k6, SHA трёх сервисов, параметрами стенда и Gateway. В итог поиска перенесите actual_rps, search_duration_ms.p(95), search_errors.rate и dropped_iterations. Для брони укажите reservations_ready, reservations_waiting, lending_state_correct и foreign_access_denied. Ошибки подготовительных и контрольных запросов видны в выводе k6.
 
 Проверка самого генератора без подключения к стенду: `python -m unittest discover -s . -p "test_*.py"`. Локальная генерация набора проверяет размер и уникальность исходных данных. Измерения времени ответа и сохранённого состояния требуют запуска на объединённом стенде.
+
+## Профиль малого стенда
+
+`gateway-smoke.js` выполняет короткие ступени поиска по существующей
+тестовой книге. Задайте `LAB_GATEWAYS` (HTTPS URL через запятую),
+`LAB_SEARCH_TERM`, `LAB_RPS`, `LAB_SECONDS` и путь `LAB_RESULT`.
+Сценарий использует настроенное на клиенте доверие TLS по умолчанию.
+Лабораторный флаг `LAB_ALLOW_SELF_SIGNED=1` применялся после отдельной
+проверки обоих шлюзов с CA стенда. Фактические замеры k6 и проверка 100
+бронирований приведены в [протоколе интеграции](../docs/FINAL_INTEGRATION.md).
