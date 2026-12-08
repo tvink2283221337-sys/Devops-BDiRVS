@@ -1,4 +1,6 @@
 ---
+- import_playbook: check-database-topology.yml
+
 - import_playbook: prepare-hosts.yml
 
 - import_playbook: install-docker.yml

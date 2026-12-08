@@ -1,0 +1,82 @@
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: [prometheus:9090]
+
+  - job_name: application-metrics
+    metrics_path: /metrics
+    file_sd_configs:
+      - files: [/etc/prometheus/targets/services.json]
+        refresh_interval: 30s
+
+  - job_name: application-readiness
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    file_sd_configs:
+      - files: [/etc/prometheus/targets/health.json]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+
+  - job_name: loki
+    static_configs:
+      - targets: [loki:3100]
+        labels:
+          node: vm3
+
+  - job_name: cadvisor
+    scrape_interval: 30s
+    static_configs:
+      - targets: [192.168.56.11:8082]
+        labels:
+          node: vm1
+      - targets: [192.168.56.12:8082]
+        labels:
+          node: vm2
+      - targets: [192.168.56.13:8082]
+        labels:
+          node: vm3
+
+  - job_name: rabbitmq
+    static_configs:
+      - targets: [rabbitmq:15692]
+        labels:
+          node: vm3
+
+  - job_name: postgres
+    static_configs:
+      - targets: [postgres-primary-exporter:9187]
+        labels:
+          node: vm2
+          role: primary
+      - targets: [postgres-standby-exporter:9187]
+        labels:
+          node: vm1
+          role: standby
+
+  - job_name: redis
+    static_configs:
+      - targets: [redis-exporter:9121]
+        labels:
+          node: vm3
+
+  - job_name: nginx
+    static_configs:
+      - targets: [nginx-vm1-exporter:9113]
+        labels:
+          node: vm1
+      - targets: [nginx-vm2-exporter:9113]
+        labels:
+          node: vm2

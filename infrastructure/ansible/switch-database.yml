@@ -1,0 +1,45 @@
+---
+- name: Redirect applications to promoted PostgreSQL
+  hosts: primary:standby
+  become: true
+
+  tasks:
+    - name: Preserve original application environment
+      ansible.builtin.copy:
+        src: /opt/library/apps/.env
+        dest: /opt/library/apps/.env.before-failover
+        remote_src: true
+        owner: root
+        group: root
+        mode: '0600'
+        force: false
+      no_log: true
+
+    - name: Change database write endpoint
+      ansible.builtin.lineinfile:
+        path: /opt/library/apps/.env
+        regexp: '^PRIMARY_HOST='
+        line: 'PRIMARY_HOST=192.168.56.12'
+
+    - name: Temporarily redirect database reads
+      ansible.builtin.lineinfile:
+        path: /opt/library/apps/.env
+        regexp: '^STANDBY_HOST='
+        line: 'STANDBY_HOST=192.168.56.12'
+
+    - name: Verify database endpoints
+      ansible.builtin.command:
+        cmd: grep -E '^(PRIMARY_HOST|STANDBY_HOST)=' /opt/library/apps/.env
+      register: endpoints
+      changed_when: false
+
+    - name: Show database endpoints
+      ansible.builtin.debug:
+        var: endpoints.stdout_lines
+
+    - name: Validate Compose configuration
+      ansible.builtin.command:
+        cmd: docker compose -f compose.yml -f workers.yml config --quiet
+        chdir: /opt/library/apps
+      changed_when: false
+      no_log: true
