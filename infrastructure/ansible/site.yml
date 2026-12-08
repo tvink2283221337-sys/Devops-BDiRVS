@@ -1,0 +1,48 @@
+---
+- import_playbook: prepare-hosts.yml
+
+- import_playbook: install-docker.yml
+
+- import_playbook: configure-swap.yml
+
+- import_playbook: postgres-primary.yml
+
+- import_playbook: postgres-replication.yml
+
+- import_playbook: sync-replication-secret.yml
+
+- import_playbook: prepare-standby.yml
+
+- import_playbook: deploy-standby.yml
+
+- import_playbook: deploy-middleware.yml
+
+- import_playbook: pull-app-images.yml
+
+- import_playbook: prepare-app-secrets.yml
+
+- import_playbook: prepare-tls.yml
+
+- import_playbook: prepare-apps.yml
+
+- import_playbook: migrate-apps.yml
+
+- import_playbook: bootstrap-admin.yml
+
+- import_playbook: prepare-gateway.yml
+
+- import_playbook: prepare-workers.yml
+
+- import_playbook: configure-firewall.yml
+
+- import_playbook: deploy-apps.yml
+
+- import_playbook: deploy-workers.yml
+
+- import_playbook: prepare-exporter-secrets.yml
+
+- import_playbook: deploy-monitoring.yml
+
+- import_playbook: deploy-agents.yml
+
+- import_playbook: check-infrastructure.yml

@@ -18,6 +18,22 @@
         group: "999"
         mode: "0700"
 
+    - name: Check existing PostgreSQL data
+      ansible.builtin.stat:
+        path: "{{ standby_dir }}/data/PG_VERSION"
+      register: standby_data
+
+    - name: Check standby recovery signal
+      ansible.builtin.stat:
+        path: "{{ standby_dir }}/data/standby.signal"
+      register: standby_signal
+
+    - name: Protect existing PostgreSQL cluster
+      ansible.builtin.assert:
+        that:
+          - standby_data.stat.exists == standby_signal.stat.exists
+        fail_msg: "Existing PostgreSQL data requires manual recovery or role verification. Automatic initialization refused."
+
     - name: Create base backup from Primary
       ansible.builtin.command:
         argv:

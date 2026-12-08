@@ -12,6 +12,8 @@
         group: root
         mode: '0644'
 
+      register: gateway_config
+
     - name: Copy updated application Compose configuration
       ansible.builtin.copy:
         src: /home/vagrant/ansible/apps-compose.yml

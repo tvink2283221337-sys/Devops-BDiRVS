@@ -39,3 +39,24 @@ Run these scripts only in a test environment.
 Verify test record IDs before running maintenance SQL.
 Credentials are read locally from protected environment files.
 Never commit passwords or access tokens.
+
+## Automated infrastructure redeployment
+
+- PowerShell deployment preparation: PASS
+- SSH connectivity: 3/3
+- Ansible syntax validation: PASS
+- All 24 playbooks completed successfully.
+- Ansible failed tasks: 0
+- Ansible unreachable hosts: 0
+- Existing reservations preserved: 4/4
+- Existing copies preserved: 2/2
+- Existing outbox events preserved: 10/10
+- Running Docker containers: 35/35
+- Prometheus targets: 23/23
+- Application readiness probes: 6/6
+- Nginx exporters: 2/2
+- PostgreSQL exporters: 2/2
+- Redis exporter: 1/1
+
+Redeployment was verified on an existing infrastructure.
+Fresh VM deployment and database promotion remain untested.

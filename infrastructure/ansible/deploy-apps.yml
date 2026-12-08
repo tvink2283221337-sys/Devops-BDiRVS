@@ -14,7 +14,7 @@
 
     - name: Start Nginx gateway
       ansible.builtin.command:
-        cmd: docker compose -f compose.yml -f workers.yml up -d --wait --wait-timeout 120 nginx
+        cmd: docker compose -f compose.yml -f workers.yml up -d --wait --wait-timeout 120 {{ "--force-recreate" if (gateway_config | default({})).get("changed", false) else "" }} nginx
         chdir: /opt/library/apps
       register: gateway_result
       changed_when: "'Created' in gateway_result.stderr or 'Started' in gateway_result.stderr or 'Recreated' in gateway_result.stderr"
