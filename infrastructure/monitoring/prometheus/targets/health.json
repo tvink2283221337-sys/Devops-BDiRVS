@@ -1,0 +1,56 @@
+[
+    {
+        "targets":  [
+                        "http://192.168.56.11:8001/health/ready"
+                    ],
+        "labels":  {
+                       "node":  "vm1",
+                       "service":  "users"
+                   }
+    },
+    {
+        "targets":  [
+                        "http://192.168.56.11:8002/health/ready"
+                    ],
+        "labels":  {
+                       "node":  "vm1",
+                       "service":  "catalog"
+                   }
+    },
+    {
+        "targets":  [
+                        "http://192.168.56.11:8003/health/ready"
+                    ],
+        "labels":  {
+                       "node":  "vm1",
+                       "service":  "lending"
+                   }
+    },
+    {
+        "targets":  [
+                        "http://192.168.56.12:8001/health/ready"
+                    ],
+        "labels":  {
+                       "node":  "vm2",
+                       "service":  "users"
+                   }
+    },
+    {
+        "targets":  [
+                        "http://192.168.56.12:8002/health/ready"
+                    ],
+        "labels":  {
+                       "node":  "vm2",
+                       "service":  "catalog"
+                   }
+    },
+    {
+        "targets":  [
+                        "http://192.168.56.12:8003/health/ready"
+                    ],
+        "labels":  {
+                       "node":  "vm2",
+                       "service":  "lending"
+                   }
+    }
+]

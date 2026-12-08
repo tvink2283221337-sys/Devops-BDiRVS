@@ -57,7 +57,7 @@
           fi
 
           if [ "$NODE" = vm3 ]; then
-            for port in 6379 5672 15672; do
+            for port in 6379 5672 15672 3100; do
               protect_docker_port "$port" \
                 192.168.56.11/32 \
                 192.168.56.12/32
@@ -76,6 +76,9 @@
                 -i "$iface" -p tcp --dport 5432 -j DROP
             done
           fi
+
+          protect_docker_port 8082 192.168.56.13/32
+          protect_docker_port 8083 192.168.56.13/32
 
           iptables -w -A LIBRARY-DOCKER -j RETURN
           iptables -w -A LIBRARY-INPUT -j RETURN

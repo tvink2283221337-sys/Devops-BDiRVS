@@ -1,0 +1,57 @@
+---
+- name: Configure swap for low-memory virtual machines
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Allocate swap file
+      ansible.builtin.command:
+        cmd: fallocate -l 1G /swapfile
+        creates: /swapfile
+
+    - name: Protect swap file
+      ansible.builtin.file:
+        path: /swapfile
+        owner: root
+        group: root
+        mode: '0600'
+
+    - name: Check swap signature
+      ansible.builtin.command:
+        cmd: blkid -s TYPE -o value /swapfile
+      register: swap_type
+      changed_when: false
+      failed_when: false
+
+    - name: Initialize swap file
+      ansible.builtin.command:
+        cmd: mkswap /swapfile
+      when: swap_type.stdout != "swap"
+
+    - name: Check active swap
+      ansible.builtin.command:
+        cmd: swapon --show=NAME --noheadings
+      register: active_swap
+      changed_when: false
+
+    - name: Enable swap
+      ansible.builtin.command:
+        cmd: swapon /swapfile
+      when: "'/swapfile' not in active_swap.stdout_lines"
+
+    - name: Persist swap configuration
+      ansible.builtin.lineinfile:
+        path: /etc/fstab
+        regexp: '^/swapfile\s'
+        line: '/swapfile none swap sw 0 0'
+
+    - name: Configure low swappiness
+      ansible.builtin.copy:
+        dest: /etc/sysctl.d/99-library-memory.conf
+        content: "vm.swappiness=10\n"
+        mode: '0644'
+
+    - name: Apply swappiness
+      ansible.builtin.command:
+        cmd: sysctl -p /etc/sysctl.d/99-library-memory.conf
+      changed_when: false

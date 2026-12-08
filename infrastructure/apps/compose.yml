@@ -56,6 +56,7 @@ services:
     restart: unless-stopped
     ports:
       - "${NODE_IP}:8080:8080"
+      - "${NODE_IP}:8083:8083"
     expose:
       - "8443"
     volumes:
