@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 540" role="img" aria-labelledby="title">
+<title id="title">Белый пароход — демонстрационная обложка</title>
+<defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#092a34"/><stop offset="1" stop-color="#315660"/></linearGradient></defs>
+<path fill="url(#bg)" d="M0 0h360v540H0z"/>
+<circle cx="241" cy="329" r="22" fill="#f2d89d"/><path fill="#40696e" d="M0 379 52 326 86 356 134 314 177 372 221 347 265 378 326 339 360 365v175H0Z"/><path fill="#133f4e" d="M0 398q85-10 160 3t200-9v148H0Z"/><path d="M86 414h143l-19 19H111zm40-15h71v15h-71zm47-17h14v17h-14z" fill="#f5ede0"/><path d="M40 449q42-8 90-1m88 4 62-7m-159 30 109-9" fill="none" opacity=".56" stroke="#c9e3dd" stroke-width="2"/>
+<rect x="15" y="15" width="330" height="510" rx="3" stroke="#c5dbd7" stroke-opacity=".8" fill="none"/>
+<text x="180" y="65" fill="#f5ede0" font-family="sans-serif" font-size="12" letter-spacing="2.1" text-anchor="middle">ЧИНГИЗ АЙТМАТОВ</text>
+<g fill="#f5ede0" font-family="Georgia,serif" text-anchor="middle"><text x="180" y="143" font-size="58">Белый</text><text x="180" y="198" font-size="62">пароход</text></g>
+<path d="M155 252h50" stroke="#c5dbd7" stroke-width="2"/>
+<text x="180" y="501" fill="#f5ede0" font-family="sans-serif" font-size="10" letter-spacing="2.5" text-anchor="middle">ПОВЕСТЬ</text>
+</svg>

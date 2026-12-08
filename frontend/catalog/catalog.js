@@ -29,13 +29,20 @@ async function publicRead(fetchPublic, path) {
   return { body, degraded: response.headers.get("X-Catalog-Degraded") };
 }
 
+const demoCovers = [
+  [/^Путь Абая(?: · [0-9a-f]{8})?$/u, "Мухтар Ауэзов", "abai-demo"],
+  [/^Белый пароход$/u, "Чингиз Айтматов", "white-ship-demo"],
+  [/^Маленький принц$/u, "Антуан де Сент-Экзюпери", "little-prince-demo"],
+  [/^Двадцать тысяч лье под водой$/u, "Жюль Верн", "underwater-demo"],
+];
+
 function cover(book) {
   const container = element("div");
   container.className = "catalog-cover";
   const placeholder = element("span", "Нет обложки");
   container.append(placeholder);
-  const demo = /^Путь Абая(?: · [0-9a-f]{8})?$/u.test(book.title)
-    && book.authors.includes("Мухтар Ауэзов") ? "/assets/covers/abai-demo.svg" : null;
+  const edition = demoCovers.find(([title, author]) => title.test(book.title) && book.authors.includes(author));
+  const demo = edition ? "/assets/covers/" + edition[2] + ".svg" : null;
   const supplied = book.cover_url && URL.canParse(book.cover_url) ? new URL(book.cover_url) : null;
   const coverUrl = supplied && ["http:", "https:"].includes(supplied.protocol) ? supplied.href : null;
   if (!coverUrl && !demo) return container;
