@@ -1,4 +1,4 @@
-import { accountReturn, api, clearSession, getUser, login, showMessage, startPage, updateUser } from "../assets/common.js?v=theme-1";
+import { accountReturn, api, clearSession, getUser, login, showMessage, startPage, updateUser } from "../assets/common.js?v=appearance-1";
 
 const $ = selector => document.querySelector(selector);
 const roles = { reader: "Читатель", librarian: "Библиотекарь", admin: "Администратор" };

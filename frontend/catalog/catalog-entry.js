@@ -1,4 +1,4 @@
-import { api, getUser, startPage } from "../assets/common.js?v=theme-1";
+import { api, getUser, startPage } from "../assets/common.js?v=appearance-1";
 import { startCatalog } from "./catalog.js?v=theme-1";
 
 await startPage();

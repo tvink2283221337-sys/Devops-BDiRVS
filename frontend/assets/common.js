@@ -154,6 +154,7 @@ export function mountNavigation() {
   const nav = create("nav", null, "site-nav");
   nav.setAttribute("aria-label", "Основная навигация");
   const account = create("div", null, "site-account");
+  const appearance = window.LibraryAppearance;
   const themeButton = create("button", null, "theme-switch secondary");
   themeButton.type = "button";
   const themeIcon = create("span", null, "theme-icon");
@@ -161,25 +162,73 @@ export function mountNavigation() {
   const themeLabel = create("span", null, "theme-label");
   themeLabel.setAttribute("aria-hidden", "true");
   themeButton.append(themeIcon, themeLabel);
-  function showTheme(light) {
-    if (light) document.documentElement.dataset.theme = "light";
-    else delete document.documentElement.dataset.theme;
+
+  const settings = create("button", "Внешний вид", "appearance-toggle secondary");
+  settings.type = "button";
+  settings.setAttribute("aria-haspopup", "dialog");
+  settings.setAttribute("aria-controls", "appearance-dialog");
+  const dialog = create("dialog", null, "appearance-dialog");
+  dialog.id = "appearance-dialog";
+  dialog.setAttribute("aria-labelledby", "appearance-heading");
+  const heading = create("h2", "Внешний вид");
+  heading.id = "appearance-heading";
+  const note = create("p", "Настройки сохраняются в этом браузере и не меняют данные аккаунта.");
+  const controls = create("div", null, "appearance-controls");
+  const inputs = {};
+  for (const [name, title, options] of [
+    ["theme", "Тема", [["dark", "Тёмная"], ["light", "Светлая"], ["system", "Как в системе"]]],
+    ["size", "Размер текста", [["normal", "Обычный"], ["large", "Крупный"], ["xlarge", "Очень крупный"]]],
+    ["motion", "Анимации", [["system", "Как в системе"], ["off", "Выключены"]]],
+  ]) {
+    const label = create("label", title);
+    const input = create("select");
+    input.name = name;
+    for (const [value, text] of options) input.append(new Option(text, value));
+    label.append(input);
+    controls.append(label);
+    inputs[name] = input;
+  }
+  const feedbackText = create("p", null, "appearance-status");
+  feedbackText.setAttribute("role", "status");
+  feedbackText.hidden = true;
+  const actions = create("div", null, "actions");
+  const close = create("button", "Готово");
+  close.type = "button";
+  close.addEventListener("click", () => dialog.close());
+  const reset = create("button", "Сбросить настройки", "secondary");
+  reset.type = "button";
+  const saved = ok => {
+    feedbackText.textContent = ok ? "Настройки сохранены." : "Применено до обновления: браузер не разрешил сохранить настройки.";
+    feedbackText.hidden = false;
+  };
+  reset.addEventListener("click", () => saved(appearance.reset()));
+  controls.addEventListener("change", event => {
+    if (Object.hasOwn(inputs, event.target.name)) saved(appearance.write({ [event.target.name]: event.target.value }));
+  });
+  actions.append(close, reset);
+  dialog.append(heading, note, controls, feedbackText, actions);
+  document.body.append(dialog);
+  settings.addEventListener("click", () => {
+    feedbackText.hidden = true;
+    dialog.showModal();
+    inputs.theme.focus();
+  });
+  dialog.addEventListener("close", () => settings.focus());
+
+  function syncAppearance() {
+    const light = document.documentElement.dataset.theme === "light";
     const label = light ? "Тёмная тема" : "Светлая тема";
     themeButton.setAttribute("aria-label", label);
-    themeButton.title = light ? "Включить тёмную тему" : "Включить светлую тему";
+    themeButton.title = label;
     themeIcon.textContent = light ? "☾" : "☀";
     themeLabel.textContent = label;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", light ? "#f8f4ec" : "#0d1624");
+    const current = appearance.read();
+    for (const name of Object.keys(inputs)) inputs[name].value = current[name];
   }
-  showTheme(document.documentElement.dataset.theme === "light");
+  syncAppearance();
+  window.addEventListener("library:appearance", syncAppearance);
   themeButton.addEventListener("click", () => {
-    const light = document.documentElement.dataset.theme !== "light";
-    showTheme(light);
-    try { localStorage.setItem("library-hub-theme", light ? "light" : "dark"); }
-    catch { /* Keep the current page usable without storage. */ }
-  });
-  window.addEventListener("storage", event => {
-    if (event.key === "library-hub-theme") showTheme(event.newValue === "light");
+    appearance.write({ theme: document.documentElement.dataset.theme === "light" ? "dark" : "light" });
   });
   const feedback = create("p", null, "notice error site-width");
   feedback.hidden = true;
@@ -225,7 +274,7 @@ export function mountNavigation() {
     if (staff) nav.append(link("Управление каталогом", "/catalog/staff", section === "staff"), link("Читатели", "/account#readers", readers));
     if (role === "admin") nav.append(link("Пользователи", "/account#accounts", accounts));
     const loginTarget = section === "account" ? "#login" : loginLink(location.pathname);
-    account.replaceChildren(themeButton, link(user ? "Мой кабинет" : "Войти", user ? "/account" : loginTarget, section === "account" && !readers && !accounts));
+    account.replaceChildren(themeButton, settings, link(user ? "Мой кабинет" : "Войти", user ? "/account" : loginTarget, section === "account" && !readers && !accounts));
     if (user) {
       const button = create("button", "Выйти", "secondary");
       button.type = "button";
