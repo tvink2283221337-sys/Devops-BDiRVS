@@ -29,8 +29,8 @@
 .lending-row-actions button { font-size: .84rem; padding: .28rem .55rem; white-space: nowrap; }
 #pagination { justify-content: space-between; margin: 1rem 0; }
 #page-count { color: var(--muted); }
-#action-dialog { width: min(calc(100% - 2rem), 30rem); max-height: 90dvh; padding: 1.4rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--panel); color: var(--text); box-shadow: 0 16px 50px #0007; }
-#action-dialog::backdrop { background: #080d16ba; }
+#action-dialog { width: min(calc(100% - 2rem), 30rem); max-height: 90dvh; padding: 1.4rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--panel); color: var(--text); box-shadow: 0 16px 50px var(--shadow-lift); }
+#action-dialog::backdrop { background: var(--backdrop); }
 #action-context { margin: -.4rem 0 .8rem; overflow-wrap: anywhere; }
 #action-fields { display: grid; gap: .65rem; }
 #action-fields:empty { display: none; }

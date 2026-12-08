@@ -1,4 +1,4 @@
-import { getUser, loginLink, startPage } from "./common.js?v=discover-1";
+import { getUser, loginLink, startPage } from "./common.js?v=theme-1";
 
 const account = document.querySelector("#home-account");
 const accountCard = document.querySelector("#feature-account");

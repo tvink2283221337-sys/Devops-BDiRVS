@@ -154,6 +154,33 @@ export function mountNavigation() {
   const nav = create("nav", null, "site-nav");
   nav.setAttribute("aria-label", "Основная навигация");
   const account = create("div", null, "site-account");
+  const themeButton = create("button", null, "theme-switch secondary");
+  themeButton.type = "button";
+  const themeIcon = create("span", null, "theme-icon");
+  themeIcon.setAttribute("aria-hidden", "true");
+  const themeLabel = create("span", null, "theme-label");
+  themeLabel.setAttribute("aria-hidden", "true");
+  themeButton.append(themeIcon, themeLabel);
+  function showTheme(light) {
+    if (light) document.documentElement.dataset.theme = "light";
+    else delete document.documentElement.dataset.theme;
+    const label = light ? "Тёмная тема" : "Светлая тема";
+    themeButton.setAttribute("aria-label", label);
+    themeButton.title = light ? "Включить тёмную тему" : "Включить светлую тему";
+    themeIcon.textContent = light ? "☾" : "☀";
+    themeLabel.textContent = label;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", light ? "#f8f4ec" : "#0d1624");
+  }
+  showTheme(document.documentElement.dataset.theme === "light");
+  themeButton.addEventListener("click", () => {
+    const light = document.documentElement.dataset.theme !== "light";
+    showTheme(light);
+    try { localStorage.setItem("library-hub-theme", light ? "light" : "dark"); }
+    catch { /* Keep the current page usable without storage. */ }
+  });
+  window.addEventListener("storage", event => {
+    if (event.key === "library-hub-theme") showTheme(event.newValue === "light");
+  });
   const feedback = create("p", null, "notice error site-width");
   feedback.hidden = true;
   feedback.setAttribute("role", "alert");
@@ -198,7 +225,7 @@ export function mountNavigation() {
     if (staff) nav.append(link("Управление каталогом", "/catalog/staff", section === "staff"), link("Читатели", "/account#readers", readers));
     if (role === "admin") nav.append(link("Пользователи", "/account#accounts", accounts));
     const loginTarget = section === "account" ? "#login" : loginLink(location.pathname);
-    account.replaceChildren(link(user ? "Мой кабинет" : "Войти", user ? "/account" : loginTarget, section === "account" && !readers && !accounts));
+    account.replaceChildren(themeButton, link(user ? "Мой кабинет" : "Войти", user ? "/account" : loginTarget, section === "account" && !readers && !accounts));
     if (user) {
       const button = create("button", "Выйти", "secondary");
       button.type = "button";

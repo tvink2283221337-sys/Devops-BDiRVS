@@ -4,16 +4,16 @@ body[data-section="home"] main { margin-block: 0; }
 .eyebrow { margin: 0; color: var(--accent); font-weight: 800; font-size: .73rem; letter-spacing: .18em; text-transform: uppercase; }
 .hero h1 { margin: 22px 0 25px; font-size: clamp(2.5rem, 5.4vw, 4.7rem); font-weight: 730; line-height: 1.08; }
 .hero h1 em { color: var(--accent); font: italic 400 1em Georgia, serif; white-space: nowrap; }
-.lead { max-width: 580px; margin: 0; color: #b9c6d1; font-size: 1.12rem; line-height: 1.68; }
+.lead { max-width: 580px; margin: 0; color: var(--muted); font-size: 1.12rem; line-height: 1.68; }
 .hero .actions { margin-top: 26px; }
 .hero-aside { height: 330px; position: relative; display: flex; justify-content: center; align-items: end; perspective: 800px; }
-.book-shape { width: 78px; height: 260px; border-radius: 4px 14px 8px 3px; border: 2px solid #9d7e50; box-shadow: inset 7px 0 10px #ffffff13, 17px 15px 35px #0008; position: relative; }
+.book-shape { width: 78px; height: 260px; border-radius: 4px 14px 8px 3px; border: 2px solid #9d7e50; box-shadow: inset 7px 0 10px #ffffff13, 17px 15px 35px var(--shadow-lift); position: relative; }
 .book-shape::before { content: ""; position: absolute; top: 23px; left: 17px; right: 17px; border-top: 1px solid #f2c173a0; }
 .book-shape::after { content: "L I B R A R Y"; position: absolute; top: 55px; left: 20px; writing-mode: vertical-rl; font-size: 11px; letter-spacing: 8px; color: #f7d79a; }
 .book-shape.b1 { background: #3e5c68; transform: rotate(-15deg) translate(18px, 2px); }
 .book-shape.b2 { background: #704d4b; transform: translateY(-14px); }
 .book-shape.b3 { background: #6a6a4b; transform: rotate(13deg) translate(-16px, 4px); }
-.shelf { position: absolute; bottom: 0; height: 17px; left: 5%; right: 5%; background: linear-gradient(90deg, #754c39, #ba8a5d, #694c36); border-radius: 4px; box-shadow: 0 10px 22px #0009; }
+.shelf { position: absolute; bottom: 0; height: 17px; left: 5%; right: 5%; background: linear-gradient(90deg, #754c39, #ba8a5d, #694c36); border-radius: 4px; box-shadow: 0 10px 22px var(--shadow-lift); }
 
 .features { padding: 35px 0 55px; }
 .features h2 { margin: 8px 0 24px; font-size: clamp(1.55rem, 2.5vw, 2.2rem); }

@@ -105,10 +105,24 @@
   .catalog-detail .catalog-cover { max-width: 16rem; }
 }
 
-.catalog-toolbar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .85rem 1.2rem; }
+.catalog-toolbar { display: flex; flex-wrap: wrap; align-items: end; justify-content: flex-start; gap: .85rem 1.2rem; }
 .catalog-quick { display: flex; flex-wrap: wrap; gap: .45rem; }
 .catalog-quick button { padding-inline: .85rem; }
 .catalog-quick button[aria-pressed="true"], .catalog-quick button[aria-pressed="true"]:hover {
-  background: var(--accent); border-color: var(--accent); color: #1c2630;
+  background: var(--button-accent); border-color: var(--accent); color: var(--button-ink);
 }
 .catalog-toolbar label { min-width: min(100%, 10.5rem); }
+
+.catalog-toolbar > label:last-child { margin-inline-start: auto; }
+#catalog-genre-state { max-width: 16rem; color: var(--muted); }
+@media (max-width: 540px) {
+  .catalog-toolbar > label { flex: 1 1 8.5rem; min-width: 0; }
+  .catalog-toolbar > label:last-child { margin-inline-start: 0; }
+}
+.catalog-toolbar > .catalog-genre {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: .65rem;
+  align-items: center;
+}
+.catalog-genre > small { grid-column: 2; }

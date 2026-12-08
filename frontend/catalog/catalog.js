@@ -1,4 +1,4 @@
-import { loginLink } from "../assets/common.js?v=discover-1";
+import { loginLink } from "../assets/common.js?v=theme-1";
 
 function element(tag, content) {
   const node = document.createElement(tag);
@@ -143,21 +143,22 @@ async function showList(root, fetchPublic) {
   let requestNumber = 0;
   const updatePage = paginator(root, load);
   const fields = form.elements;
-  const quick = Array.from(form.querySelectorAll("[data-quick], [data-genre]"));
+  const quick = Array.from(form.querySelectorAll("[data-quick]"));
   const initial = new URLSearchParams(location.search);
+  const initialGenre = initial.get("genre")?.trim();
+  if (initialGenre) fields.genre.add(new Option(initialGenre, initialGenre));
   for (const name of ["q", "author", "isbn", "genre", "year", "language", "available", "sort"]) {
-    if (initial.has(name)) fields[name].value = initial.get(name);
+    if (initial.has(name)) fields[name].value = name === "genre" ? initialGenre ?? "" : initial.get(name);
   }
   fields.sort.value ||= "title";
-  if (["author", "isbn", "genre", "year", "language", "available"].some(name => fields[name].value)) {
+  if (["author", "isbn", "year", "language"].some(name => fields[name].value) || fields.available.value === "false") {
     form.querySelector("details").open = true;
   }
 
   function updateChips() {
     for (const button of quick) {
       const active = button.dataset.quick === "all" ? !fields.available.value && !fields.genre.value
-        : button.dataset.quick === "available" ? fields.available.value === "true"
-        : button.dataset.genre.toLowerCase() === fields.genre.value.trim().toLowerCase();
+        : fields.available.value === "true";
       button.setAttribute("aria-pressed", String(active));
     }
   }
@@ -199,26 +200,36 @@ async function showList(root, fetchPublic) {
       if (button.dataset.quick === "all") {
         fields.genre.value = "";
         fields.available.value = "";
-      } else if (button.dataset.quick === "available") {
-        fields.available.value = fields.available.value === "true" ? "" : "true";
       } else {
-        fields.genre.value = button.getAttribute("aria-pressed") === "true" ? "" : button.dataset.genre;
+        fields.available.value = fields.available.value === "true" ? "" : "true";
       }
       void load();
     });
   }
-  fields.genre.addEventListener("input", updateChips);
+  fields.genre.addEventListener("change", () => void load());
   fields.available.addEventListener("change", updateChips);
 
-  void publicRead(fetchPublic, "/catalog/genres?page=1&page_size=100").then(({ body }) => {
-    const genres = root.querySelector("#catalog-genres");
-    genres.replaceChildren(...body.items.map(({ name }) => {
-      const option = element("option");
-      option.value = name;
-      return option;
-    }));
-  }).catch(() => {
-    // Genre names can still be entered directly when suggestions are unavailable.
+  async function loadGenres() {
+    const names = new Set();
+    let page = 1;
+    while (true) {
+      const { body } = await publicRead(fetchPublic, "/catalog/genres?page=" + page + "&page_size=100");
+      if (!body.items.length) break;
+      for (const { name } of body.items) names.add(name);
+      if (page * body.page_size >= body.total) break;
+      page += 1;
+    }
+    const selected = fields.genre.value;
+    const options = [...names].sort(new Intl.Collator("ru").compare);
+    if (selected && !names.has(selected)) options.unshift(selected);
+    fields.genre.replaceChildren(new Option("Все жанры", "", true), ...options.map(name => new Option(name, name)));
+    fields.genre.value = selected;
+  }
+
+  void loadGenres().catch(() => {
+    const state = root.querySelector("#catalog-genre-state");
+    state.textContent = "Не удалось загрузить список жанров. Обновите страницу.";
+    state.hidden = false;
   });
   const initialPage = Number(initial.get("page"));
   await load(Number.isSafeInteger(initialPage) && initialPage > 0 ? initialPage : 1);
