@@ -157,7 +157,30 @@ export function mountNavigation() {
   const feedback = create("p", null, "notice error site-width");
   feedback.hidden = true;
   feedback.setAttribute("role", "alert");
-  headerInner.append(brand, nav, account);
+  nav.id = "site-main-navigation";
+  const menu = create("button", "Меню", "site-menu-toggle secondary");
+  menu.type = "button";
+  menu.setAttribute("aria-controls", nav.id);
+  function setMenu(open) {
+    headerInner.dataset.menuOpen = String(open);
+    menu.setAttribute("aria-expanded", String(open));
+  }
+  setMenu(false);
+  menu.addEventListener("click", () => setMenu(menu.getAttribute("aria-expanded") !== "true"));
+  nav.addEventListener("click", event => {
+    if (!event.target.closest("a") || menu.getAttribute("aria-expanded") !== "true") return;
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    setMenu(false);
+    if (window.matchMedia("(max-width: 760px)").matches) menu.focus();
+  });
+  headerInner.addEventListener("keydown", event => {
+    if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
+      event.preventDefault();
+      setMenu(false);
+      menu.focus();
+    }
+  });
+  headerInner.append(brand, menu, nav, account);
   header.append(skip, headerInner, feedback);
 
   const footerInner = create("div", null, "site-width site-footer-inner");

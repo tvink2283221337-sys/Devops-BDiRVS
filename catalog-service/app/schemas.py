@@ -1,6 +1,6 @@
 import re
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from unicodedata import normalize
 from urllib.parse import urlsplit
 
@@ -150,6 +150,7 @@ class BookSearch(Pagination):
     year: Annotated[int, AfterValidator(valid_year)] | None = None
     language: CleanText | None = None
     available: bool | None = None
+    sort: Literal['title', 'year_desc', 'year_asc'] = 'title'
 
 
 class Page[T](BaseModel):

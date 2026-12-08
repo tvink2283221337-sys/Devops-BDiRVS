@@ -1,4 +1,4 @@
-import { loginLink } from "../assets/common.js";
+import { loginLink } from "../assets/common.js?v=discover-1";
 
 function element(tag, content) {
   const node = document.createElement(tag);
@@ -142,12 +142,40 @@ async function showList(root, fetchPublic) {
   const status = root.querySelector("[data-status]");
   let requestNumber = 0;
   const updatePage = paginator(root, load);
+  const fields = form.elements;
+  const quick = Array.from(form.querySelectorAll("[data-quick], [data-genre]"));
+  const initial = new URLSearchParams(location.search);
+  for (const name of ["q", "author", "isbn", "genre", "year", "language", "available", "sort"]) {
+    if (initial.has(name)) fields[name].value = initial.get(name);
+  }
+  fields.sort.value ||= "title";
+  if (["author", "isbn", "genre", "year", "language", "available"].some(name => fields[name].value)) {
+    form.querySelector("details").open = true;
+  }
+
+  function updateChips() {
+    for (const button of quick) {
+      const active = button.dataset.quick === "all" ? !fields.available.value && !fields.genre.value
+        : button.dataset.quick === "available" ? fields.available.value === "true"
+        : button.dataset.genre.toLowerCase() === fields.genre.value.trim().toLowerCase();
+      button.setAttribute("aria-pressed", String(active));
+    }
+  }
 
   async function load(page = 1) {
+    if (!form.reportValidity()) return;
     const current = ++requestNumber;
+    const params = paramsFor(form, page);
+    const urlParams = new URLSearchParams(params);
+    if (page === 1) urlParams.delete("page");
+    if (urlParams.get("sort") === "title") urlParams.delete("sort");
+    const query = urlParams.toString();
+    const href = location.pathname + (query ? "?" + query : "") + location.hash;
+    if (href !== location.pathname + location.search + location.hash) history.replaceState(null, "", href);
+    updateChips();
     status.textContent = "Загрузка книг…";
     try {
-      const { body, degraded } = await publicRead(fetchPublic, `/catalog/books?${paramsFor(form, page)}`);
+      const { body, degraded } = await publicRead(fetchPublic, "/catalog/books?" + params);
       if (current !== requestNumber) return;
       setWarning(root, degraded);
       slot.replaceChildren(...body.items.map(card));
@@ -164,7 +192,23 @@ async function showList(root, fetchPublic) {
 
   form.addEventListener("submit", (event) => { event.preventDefault(); void load(); });
   form.addEventListener("reset", () => setTimeout(() => void load(), 0));
-  form.elements.year.max = new Date().getUTCFullYear();
+  fields.year.max = new Date().getUTCFullYear();
+  fields.sort.addEventListener("change", () => void load());
+  for (const button of quick) {
+    button.addEventListener("click", () => {
+      if (button.dataset.quick === "all") {
+        fields.genre.value = "";
+        fields.available.value = "";
+      } else if (button.dataset.quick === "available") {
+        fields.available.value = fields.available.value === "true" ? "" : "true";
+      } else {
+        fields.genre.value = button.getAttribute("aria-pressed") === "true" ? "" : button.dataset.genre;
+      }
+      void load();
+    });
+  }
+  fields.genre.addEventListener("input", updateChips);
+  fields.available.addEventListener("change", updateChips);
 
   void publicRead(fetchPublic, "/catalog/genres?page=1&page_size=100").then(({ body }) => {
     const genres = root.querySelector("#catalog-genres");
@@ -176,7 +220,8 @@ async function showList(root, fetchPublic) {
   }).catch(() => {
     // Genre names can still be entered directly when suggestions are unavailable.
   });
-  await load();
+  const initialPage = Number(initial.get("page"));
+  await load(Number.isSafeInteger(initialPage) && initialPage > 0 ? initialPage : 1);
 }
 
 function addReservation(slot, book, api) {

@@ -83,8 +83,14 @@ def books_page(session: Session, query: BookSearch | StaffSearch) -> Page[BookRe
     offset = (query.page - 1) * query.page_size
     items = []
     if offset < total:
+        order = [Book.title, Book.id]
+        if isinstance(query, BookSearch):
+            if query.sort == "year_desc":
+                order.insert(0, Book.publication_year.desc().nulls_last())
+            elif query.sort == "year_asc":
+                order.insert(0, Book.publication_year.asc().nulls_last())
         statement = (
-            select(Book).where(*filters).order_by(Book.title, Book.id)
+            select(Book).where(*filters).order_by(*order)
             .offset(offset).limit(query.page_size).options(*_book_details)
         )
         items = [book_response(book) for book in session.scalars(statement)]

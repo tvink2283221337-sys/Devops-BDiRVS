@@ -287,7 +287,7 @@ dialog.addEventListener("close", () => { currentAction = null; });
 window.addEventListener("hashchange", () => mountView(true));
 
 try {
-  common = await import("/assets/common.js");
+  common = await import("/assets/common.js?v=discover-1");
   await common.startPage();
   syncSession();
   document.addEventListener("library:user", syncSession);

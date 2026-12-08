@@ -104,3 +104,11 @@
   .catalog-detail { grid-template-columns: 1fr; }
   .catalog-detail .catalog-cover { max-width: 16rem; }
 }
+
+.catalog-toolbar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .85rem 1.2rem; }
+.catalog-quick { display: flex; flex-wrap: wrap; gap: .45rem; }
+.catalog-quick button { padding-inline: .85rem; }
+.catalog-quick button[aria-pressed="true"], .catalog-quick button[aria-pressed="true"]:hover {
+  background: var(--accent); border-color: var(--accent); color: #1c2630;
+}
+.catalog-toolbar label { min-width: min(100%, 10.5rem); }
