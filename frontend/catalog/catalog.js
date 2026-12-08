@@ -1,3 +1,5 @@
+import { loginLink } from "../assets/common.js";
+
 function element(tag, content) {
   const node = document.createElement(tag);
   if (content !== undefined) node.textContent = content;
@@ -57,6 +59,8 @@ function credits(book) {
 
 function stockInfo(stock) {
   const availability = element("p", `В наличии: ${stock.available} из ${stock.total}`);
+  availability.className = "availability";
+  availability.dataset.available = stock.available > 0;
   const label = element("p", "Снимок наличия: ");
   label.className = "catalog-stock-time";
   const stamp = element("time", new Intl.DateTimeFormat("ru-RU", {
@@ -69,10 +73,10 @@ function stockInfo(stock) {
 
 function card(book) {
   const node = element("article");
-  node.className = "catalog-card";
+  node.className = "card catalog-card";
   const title = element("h2");
   const link = element("a", book.title);
-  link.href = `./book.html?id=${encodeURIComponent(book.id)}`;
+  link.href = `/catalog/book/${encodeURIComponent(book.id)}`;
   title.append(link);
   node.append(cover(book), title, ...credits(book), ...stockInfo(book.stock));
   return node;
@@ -118,13 +122,13 @@ async function showList(root, fetchPublic) {
       if (current !== requestNumber) return;
       setWarning(root, degraded);
       slot.replaceChildren(...body.items.map(card));
-      status.textContent = body.total ? `Найдено: ${body.total}` : "Книги не найдены.";
+      status.textContent = body.total ? `Найдено: ${body.total}` : "Ничего не найдено.";
       updatePage(body);
     } catch (error) {
       if (current !== requestNumber) return;
       slot.replaceChildren();
       setWarning(root, null);
-      status.textContent = message(error);
+      status.textContent = "Ошибка: " + message(error);
       updatePage(null);
     }
   }
@@ -150,11 +154,15 @@ function addReservation(slot, book, api) {
   const button = element("button", "Забронировать");
   button.type = "button";
   const status = element("p");
+  status.className = "notice";
+  status.hidden = true;
   status.setAttribute("role", "status");
   let key;
   button.addEventListener("click", async () => {
     if (button.disabled) return;
     button.disabled = true;
+    status.hidden = true;
+    status.classList.remove("error");
     status.textContent = "";
     try {
       key ??= crypto.randomUUID();
@@ -165,8 +173,11 @@ function addReservation(slot, book, api) {
         ? `Бронь в очереди. Позиция: ${result.queue_position}.`
         : "Бронь готова.";
     } catch (error) {
-      status.textContent = message(error);
+      status.textContent = "Ошибка: " + message(error);
+      status.classList.add("error");
       button.disabled = false;
+    } finally {
+      status.hidden = false;
     }
   });
   slot.append(button, status);
@@ -174,7 +185,8 @@ function addReservation(slot, book, api) {
 
 async function showBook(root, fetchPublic, api, user) {
   const status = root.querySelector("[data-status]");
-  const id = new URLSearchParams(location.search).get("id") ?? "";
+  const id = location.pathname.match(/^\/catalog\/book\/([1-9]\d*)$/)?.[1]
+    ?? new URLSearchParams(location.search).get("id") ?? "";
   if (!/^[1-9][0-9]*$/.test(id)) {
     status.textContent = "Книга не найдена.";
     return;
@@ -190,18 +202,27 @@ async function showBook(root, fetchPublic, api, user) {
     ]) {
       if (value !== null && value !== undefined) details.append(element("dt", label), element("dd", value));
     }
-    body.append(element("h1", book.title), ...credits(book), ...stockInfo(book.stock), details);
+    body.append(element("h1", book.title), ...credits(book), ...stockInfo(book.stock));
+    const actions = element("div");
+    actions.className = "catalog-book-actions";
+    if (user?.role === "reader") addReservation(actions, book, api);
+    else {
+      const action = element("a", user ? "Добавить экземпляры" : "Войти для бронирования");
+      action.className = "primary";
+      action.href = user ? "/lending?add_book_id=" + encodeURIComponent(id) + "#copies" : loginLink("/catalog/book/" + id);
+      actions.append(action);
+    }
+    body.append(actions, details);
     if (book.description) {
       const description = element("p", book.description);
       description.className = "catalog-description";
       body.append(description);
     }
-    if (user?.role === "reader") addReservation(body, book, api);
     root.querySelector("[data-book]").append(cover(book), body);
     setWarning(root, degraded);
     status.textContent = "";
   } catch (error) {
-    status.textContent = message(error);
+    status.textContent = "Ошибка: " + message(error);
   }
 }
 
@@ -224,6 +245,7 @@ async function showStaff(root, api, user) {
     return;
   }
   root.querySelector("[data-staff-content]").hidden = false;
+  const notice = root.querySelector("#catalog-notice");
   const form = root.querySelector("[data-search]");
   const editor = root.querySelector("[data-editor]");
   const editorStatus = editor.querySelector("[data-editor-status]");
@@ -250,7 +272,7 @@ async function showStaff(root, api, user) {
 
   function staffItem(book) {
     const node = element("article");
-    node.className = "catalog-staff-item";
+    node.className = "card catalog-staff-item";
     const information = element("div");
     information.append(element("h2", book.title), element("span", book.authors.join(", ")));
     const actions = element("div");
@@ -272,11 +294,14 @@ async function showStaff(root, api, user) {
           if (selectedBook?.id === book.id) editor.hidden = true;
           await load();
         } catch (error) {
-          status.textContent = message(error);
+          status.textContent = "Ошибка: " + message(error);
           archive.disabled = false;
         }
       });
-      actions.append(archive);
+      archive.className = "secondary";
+      const details = element("a", "Открыть карточку");
+      details.href = "/catalog/book/" + encodeURIComponent(book.id);
+      actions.append(details, archive);
     }
     node.append(information, actions);
     return node;
@@ -289,12 +314,12 @@ async function showStaff(root, api, user) {
       const list = await api(`/catalog/staff/books?${paramsFor(form, page)}`);
       if (current !== requestNumber) return;
       results.replaceChildren(...list.items.map(staffItem));
-      status.textContent = list.total ? `Найдено: ${list.total}` : "Книги не найдены.";
+      status.textContent = list.total ? `Найдено: ${list.total}` : "Ничего не найдено.";
       updatePage(list);
     } catch (error) {
       if (current !== requestNumber) return;
       results.replaceChildren();
-      status.textContent = message(error);
+      status.textContent = "Ошибка: " + message(error);
       updatePage(null);
     }
   }
@@ -308,6 +333,7 @@ async function showStaff(root, api, user) {
     if (submit.disabled) return;
     submit.disabled = true;
     editorStatus.textContent = "";
+    notice.hidden = true;
     const data = editorData(editor);
     const book = selectedBook;
     try {
@@ -320,6 +346,8 @@ async function showStaff(root, api, user) {
         await api("/catalog/books", { method: "POST", body: data });
       }
       editor.hidden = true;
+      notice.textContent = "Сохранено: " + data.title;
+      notice.hidden = false;
       await load();
     } catch (error) {
       editorStatus.textContent = message(error);
@@ -334,17 +362,8 @@ export async function startCatalog({ api, getUser, fetchPublic = fetch }) {
   const root = document.querySelector("[data-catalog-page]");
   const page = root.dataset.catalogPage;
   const userPromise = Promise.resolve().then(getUser).catch(() => null);
-  if (page === "list") {
-    await Promise.all([
-      showList(root, fetchPublic),
-      userPromise.then((user) => {
-        root.querySelector("[data-staff-link]").hidden = !["librarian", "admin"].includes(user?.role);
-      }),
-    ]);
-    return;
-  }
+  if (page === "list") return showList(root, fetchPublic);
   const user = await userPromise;
-  root.querySelector("[data-staff-link]").hidden = !["librarian", "admin"].includes(user?.role);
   if (page === "book") await showBook(root, fetchPublic, api, user);
   if (page === "staff") await showStaff(root, api, user);
 }

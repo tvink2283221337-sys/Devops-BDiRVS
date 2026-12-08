@@ -72,7 +72,7 @@ function bookCell(bookId) {
   titles.get(bookId).then(title => {
     if (!title) return;
     const link = document.createElement("a");
-    link.href = `/catalog/book.html?id=${bookId}`;
+    link.href = `/catalog/book/${bookId}`;
     link.textContent = title;
     const detail = document.createElement("span");
     detail.className = "lending-detail";
@@ -131,14 +131,14 @@ async function loadPage(nextPage = page) {
     if (nextPage > pages) return loadPage(pages);
     page = result.page;
     renderTable(view, result.items);
-    byId("list-state").textContent = result.total ? `Всего записей — ${result.total}` : "Здесь пока нет записей.";
+    byId("list-state").textContent = result.total ? `Всего записей — ${result.total}` : "Ничего не найдено.";
     byId("pagination").hidden = pages === 1;
     byId("page-count").textContent = `Страница ${page} из ${pages}`;
     byId("prev-page").disabled = page <= 1;
     byId("next-page").disabled = page >= pages;
   } catch (error) {
     if (request !== requestNumber) return;
-    byId("list-state").textContent = error.message;
+    byId("list-state").textContent = "Ошибка: " + error.message;
     byId("reload-list").onclick = () => loadPage(nextPage);
     byId("reload-list").hidden = false;
   }
@@ -267,6 +267,13 @@ function syncSession() {
     return link;
   }));
   mountView();
+  const book = new URLSearchParams(location.search).get("add_book_id");
+  if (actor.role !== "reader" && currentView === "copies" && /^[1-9]\d*$/.test(book ?? "") && Number.isSafeInteger(Number(book))) {
+    const action = views.copies.primary;
+    openAction({ ...action, fields: action.fields.map(field => field.name === "book_id" && Number(book) <= field.max
+      ? { ...field, value: book } : field) });
+    history.replaceState(null, "", "/lending#copies");
+  }
 }
 
 filters.addEventListener("submit", event => { event.preventDefault(); loadPage(1); });

@@ -5,8 +5,6 @@
   --lending-tint: #e9f0e9;
 }
 
-.lending main { width: min(calc(100% - 2rem), 70rem); }
-.lending [hidden] { display: none !important; }
 .lending-workspace { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); gap: clamp(1rem, 4vw, 3rem); }
 .lending-sidebar { align-self: start; padding: .8rem 1rem .8rem 0; border-right: 1px solid var(--lending-border); }
 .lending-account { margin: 0; font-weight: 700; }
@@ -26,13 +24,7 @@
 #filter-fields .lending-field { flex: 1 1 8rem; min-width: min(100%, 7rem); }
 .lending-filters .actions { gap: .45rem; }
 .lending-state { margin: .55rem 0; font-size: .94rem; color: var(--lending-muted); }
-.lending-table-frame { overflow-x: auto; border: 1px solid var(--lending-border); border-radius: .4rem; background: #fff; }
-.lending table { width: 100%; min-width: 30rem; border-collapse: collapse; font-size: .95rem; }
-.lending th, .lending td { text-align: left; vertical-align: top; padding: .8rem .75rem; border-bottom: 1px solid #e0e7df; }
-.lending th { background: #f0f4ef; color: #32483e; font-weight: 650; }
-.lending tbody tr:last-child td { border-bottom: 0; }
-.lending tbody tr:hover { background: #fafbf9; }
-.lending td a { color: var(--lending-accent); }
+.lending table { min-width: 30rem; }
 .lending-cell-label { display: none; }
 .lending-cell-content { min-width: 0; overflow-wrap: anywhere; }
 .lending-detail { display: block; margin-top: .16rem; font-size: .85rem; color: var(--lending-muted); }
@@ -49,7 +41,6 @@
 #action-context { margin: -.4rem 0 .8rem; overflow-wrap: anywhere; }
 #action-fields { display: grid; gap: .65rem; }
 #action-fields:empty { display: none; }
-#action-fields textarea { width: 100%; min-height: 5rem; padding: .55rem .85rem; resize: vertical; font: inherit; border: 1px solid #879890; border-radius: .25rem; }
 #action-error { margin: 0; }
 
 @media (max-width: 48rem) {

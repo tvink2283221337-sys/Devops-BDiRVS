@@ -65,3 +65,13 @@ test("retry stops after one refresh and preserves supplied key", async () => {
   assert.equal(tries, 2);
   assert.equal(refresh, 1);
 });
+
+test("login return points only to supported local UI pages", async () => {
+  const { accountReturn, loginLink } = await import("../assets/common.js");
+  assert.equal(accountReturn("/catalog/book/42"), "/catalog/book/42");
+  assert.equal(accountReturn("/lending"), "/lending");
+  assert.equal(loginLink("/catalog/book/42"), "/account?next=%2Fcatalog%2Fbook%2F42#login");
+  for (const value of ["//example.org", "https://example.org", "/users/logout", "/catalog/book/0", "/catalog/book/42\n", "/catalog/book/2?redirect=1", null]) {
+    assert.equal(accountReturn(value), null);
+  }
+});

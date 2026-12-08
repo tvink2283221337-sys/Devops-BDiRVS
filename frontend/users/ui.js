@@ -1,4 +1,4 @@
-import { api, clearSession, getUser, login, showMessage, startPage, updateUser } from "../assets/common.js";
+import { accountReturn, api, clearSession, getUser, login, showMessage, startPage, updateUser } from "../assets/common.js";
 
 const $ = selector => document.querySelector(selector);
 const roles = { reader: "Читатель", librarian: "Библиотекарь", admin: "Администратор" };
@@ -37,14 +37,16 @@ function onSubmit(id, action) {
     if (button) button.disabled = true;
     showMessage("");
     try { await action(formData(form), form); }
-    catch (error) { showMessage(error.message, true); }
+    catch (error) { showMessage("Ошибка: " + error.message, true); }
     finally { if (button) button.disabled = false; }
   });
 }
 onSubmit("#login", async (data, form) => {
   await login(data.username, data.password);
   form.reset();
-  location.hash = "profile";
+  const next = accountReturn(new URLSearchParams(location.search).get("next"));
+  if (next) location.assign(next);
+  else location.hash = "profile";
 });
 onSubmit("#register", async (data, form) => {
   await api("/users/register", { method: "POST", body: data });
@@ -56,7 +58,7 @@ onSubmit("#register", async (data, form) => {
 onSubmit("#profile", async data => {
   const changed = Object.fromEntries(Object.entries(data).filter(([key, value]) => value !== getUser()[key]));
   if (Object.keys(changed).length) updateUser(await api("/users/me", { method: "PATCH", body: changed }));
-  showMessage("Профиль сохранён.");
+  showMessage("Сохранено: данные профиля обновлены.");
 });
 onSubmit("#password", async (data, form) => {
   await api("/users/me/password", { method: "POST", body: data });
@@ -122,7 +124,7 @@ async function directory() {
   const number = ++requestNumber;
   $("#results").replaceChildren();
   $("#prev").disabled = $("#next").disabled = true;
-  $("#count").textContent = "Поиск…";
+  $("#count").textContent = "Загрузка…";
   const params = new URLSearchParams({ page, page_size: 20 });
   for (const [key, value] of new FormData(search)) {
     if (value && (key === "q" || view === "accounts")) params.set(key, value);
@@ -132,11 +134,11 @@ async function directory() {
     const result = await api(path + "?" + params);
     if (number !== requestNumber) return;
     $("#results").replaceChildren(...result.items.map(card));
-    $("#count").textContent = result.total ? `Найдено: ${result.total}. Страница ${page} из ${Math.ceil(result.total / result.page_size)}.` : "Никого не найдено.";
+    $("#count").textContent = result.total ? `Найдено: ${result.total}. Страница ${page} из ${Math.ceil(result.total / result.page_size)}.` : "Ничего не найдено.";
     $("#prev").disabled = page === 1;
     $("#next").disabled = page * result.page_size >= result.total;
   } catch (error) {
-    if (number === requestNumber) { $("#count").textContent = ""; showMessage(error.message, true); }
+    if (number === requestNumber) { $("#count").textContent = ""; showMessage("Ошибка: " + error.message, true); }
   }
 }
 onSubmit("#search", async () => { page = 1; await directory(); });

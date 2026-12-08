@@ -107,45 +107,98 @@ export function showMessage(message, isError = false) {
   box.classList.toggle("error", isError);
 }
 
+function create(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function link(text, href, current = false) {
+  const item = create("a", text);
+  item.href = href;
+  if (current) item.setAttribute("aria-current", "page");
+  return item;
+}
+
+export function accountReturn(value) {
+  if (typeof value !== "string" || !value || value.trim() !== value || !/^\/(?:lending|catalog\/(?:staff|book\/[1-9]\d*))$/.test(value)) return null;
+  return value;
+}
+
+export function loginLink(next) {
+  return accountReturn(next) ? "/account?" + new URLSearchParams({ next }) + "#login" : "/account#login";
+}
+
+let shellMounted = false;
+
 export function mountNavigation() {
-  const nav = document.querySelector("#site-nav");
-  if (!nav) return;
+  const header = document.querySelector("#site-header");
+  const footer = document.querySelector("#site-footer");
+  if (!header || !footer || shellMounted) return;
+  shellMounted = true;
+
+  const section = document.body.dataset.section;
+  const headerInner = create("div", null, "site-width site-header-inner");
+  const skip = link("К содержимому", "#main-content");
+  skip.className = "skip-link";
+  const main = document.querySelector("main");
+  main.id = "main-content";
+  main.tabIndex = -1;
+  skip.addEventListener("click", event => { event.preventDefault(); main.focus(); main.scrollIntoView(); });
+  const brand = link("Библиотека", "/");
+  brand.className = "brand";
+  const icon = create("span", "▤", "brand-icon");
+  icon.setAttribute("aria-hidden", "true");
+  brand.prepend(icon);
+  const nav = create("nav", null, "site-nav");
+  nav.setAttribute("aria-label", "Основная навигация");
+  const account = create("div", null, "site-account");
+  const feedback = create("p", null, "notice error site-width");
+  feedback.hidden = true;
+  feedback.setAttribute("role", "alert");
+  headerInner.append(brand, nav, account);
+  header.append(skip, headerInner, feedback);
+
+  const footerInner = create("div", null, "site-width site-footer-inner");
+  footerInner.append(create("strong", "Библиотека"), link("Каталог книг", "/catalog"));
+  footer.append(footerInner);
+
   function draw() {
-    const links = [["Каталог", "/catalog/index.html"]];
+    const role = user?.role;
+    const staff = role === "librarian" || role === "admin";
+    const hash = location.hash;
+    const readers = section === "account" && staff && hash === "#readers";
+    const accounts = section === "account" && role === "admin" && hash === "#accounts";
+    nav.replaceChildren(link("Главная", "/", section === "home"), link("Каталог", "/catalog", section === "catalog" || (section === "staff" && !staff)));
+    if (user || section === "lending") nav.append(link(role === "reader" ? "Мои книги" : "Брони и выдачи", "/lending", section === "lending"));
+    if (staff) nav.append(link("Управление каталогом", "/catalog/staff", section === "staff"), link("Читатели", "/account#readers", readers));
+    if (role === "admin") nav.append(link("Пользователи", "/account#accounts", accounts));
+    const loginTarget = section === "account" ? "#login" : loginLink(location.pathname);
+    account.replaceChildren(link(user ? "Мой кабинет" : "Войти", user ? "/account" : loginTarget, section === "account" && !readers && !accounts));
     if (user) {
-      links.push(["Кабинет", "/users/index.html#profile"]);
-      links.push([user.role === "reader" ? "Мои брони и книги" : "Выдачи и брони", "/lending/index.html"]);
-      if (user.role !== "reader") links.push(["Читатели", "/users/index.html#readers"]);
-      if (user.role === "admin") links.push(["Пользователи", "/users/index.html#accounts"]);
-    } else {
-      links.push(["Войти", "/users/index.html#login"], ["Регистрация", "/users/index.html#register"]);
-    }
-    nav.replaceChildren(...links.map(([label, href]) => {
-      const a = document.createElement("a");
-      a.href = href;
-      a.textContent = label;
-      if (a.pathname === location.pathname && a.hash === location.hash) a.setAttribute("aria-current", "page");
-      return a;
-    }));
-    if (user) {
-      const button = document.createElement("button");
+      const button = create("button", "Выйти", "secondary");
       button.type = "button";
-      button.textContent = "Выйти";
       button.onclick = async () => {
         button.disabled = true;
+        feedback.hidden = true;
         try { await logout(); location.assign("/"); }
-        catch (error) { showMessage(error.message, true); button.disabled = false; }
+        catch (error) {
+          feedback.textContent = "Ошибка: " + error.message;
+          feedback.hidden = false;
+          button.disabled = false;
+        }
       };
-      nav.append(button);
+      account.append(button);
     }
   }
   document.addEventListener("library:user", draw);
-  window.addEventListener("hashchange", draw);
+  if (section === "account") window.addEventListener("hashchange", draw);
   draw();
 }
 
 export async function startPage() {
   mountNavigation();
   try { await restoreSession(); }
-  catch (error) { showMessage(error.message, true); }
+  catch (error) { showMessage("Ошибка: " + error.message, true); }
 }

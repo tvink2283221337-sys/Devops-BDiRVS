@@ -4,20 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Книга · Библиотека</title>
-  <link rel="stylesheet" href="../assets/style.css">
-  <link rel="stylesheet" href="./catalog.css">
-  <script type="module" src="./catalog-entry.js"></script>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/catalog/catalog.css">
+  <script type="module" src="/catalog/catalog-entry.js"></script>
 </head>
-<body>
-<main class="catalog" data-catalog-page="book">
-  <nav class="catalog-nav" aria-label="Навигация каталога">
-    <a href="../index.html">Библиотека</a>
-    <a href="./index.html">Каталог</a>
-    <a href="./staff.html" data-staff-link hidden>Управление каталогом</a>
-  </nav>
+<body data-section="catalog">
+  <header id="site-header"></header>
+  <main class="catalog" data-catalog-page="book">
+  <p><a href="/catalog">← К каталогу</a></p>
   <p class="catalog-warning" data-warning role="status" hidden></p>
   <p data-status role="status"></p>
   <article class="catalog-detail" data-book aria-label="Карточка книги"></article>
 </main>
+  <footer id="site-footer"></footer>
 </body>
 </html>

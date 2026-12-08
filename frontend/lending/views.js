@@ -158,7 +158,7 @@ export function viewsFor(staff, book, open) {
       ],
     },
     reservations: {
-      label: "Брони", title: staff ? "Брони читателей" : "Мои брони",
+      label: staff ? "Брони" : "Мои брони", title: staff ? "Брони читателей" : "Мои брони",
       path: staff ? "/lending/reservations" : "/lending/reservations/my",
       filters: [...(staff ? [readerId(), bookId()] : []), selectField("status", "Статус", reservationStatuses)],
       primary: staff ? null : reservationAdd(),
@@ -177,7 +177,7 @@ export function viewsFor(staff, book, open) {
       ],
     },
     loans: {
-      label: "Выдачи", title: staff ? "Текущие выдачи" : "Мои выдачи", path: loanPath,
+      label: staff ? "Выдачи" : "Мои выдачи", title: staff ? "Текущие выдачи" : "Мои выдачи", path: loanPath,
       filters: [...readerFilter, selectField("status", "Статус", { active: "Активные", overdue: "Просроченные" }, "active", null)],
       primary: staff ? issue() : null,
       columns: [

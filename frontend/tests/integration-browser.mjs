@@ -25,7 +25,7 @@ async function newPage() {
 }
 
 async function login(page, account) {
-  await page.goto(base + "/users/index.html#login");
+  await page.goto(base + "/account#login");
   const form = page.locator("#login");
   await form.locator("[name=username]").fill(account.username);
   await form.locator("[name=password]").fill(account.password);
@@ -50,7 +50,7 @@ async function stock(page, available, newerThan = -1) {
   while (Date.now() < until) {
     const [response] = await Promise.all([
       page.waitForResponse(res => match(res, path, "GET", 200)),
-      page.goto(base + "/catalog/book.html?id=" + fixture.book),
+      page.goto(base + "/catalog/book/" + fixture.book),
     ]);
     const book = await response.json();
     if (book.stock.available === available && book.stock.total === 1 && book.stock.version > newerThan) {
@@ -70,7 +70,7 @@ try {
   await login(reader, fixture.reader);
   const listing = Promise.all([
     reader.waitForResponse(res => match(res, "/users/refresh", "POST", 200)),
-    reader.goto(base + "/catalog/index.html"),
+    reader.goto(base + "/catalog"),
   ]);
   await listing;
   await reader.locator("[data-search] [name=q]").fill(fixture.title);
@@ -106,7 +106,7 @@ try {
 
   const staff = await newPage();
   await login(staff, fixture.staff);
-  await staff.goto(base + "/lending/index.html#reservations");
+  await staff.goto(base + "/lending#reservations");
   await staff.locator("#filter-book_id").fill(String(fixture.book));
   await staff.locator("#filters").getByRole("button", { name: "Найти" }).click();
   const row = staff.locator("#rows tr").filter({ hasText: fixture.title });
@@ -135,7 +135,7 @@ try {
   await staff.locator("#filters").getByRole("button", { name: "Найти" }).click();
   await staff.locator("#rows tr").filter({ hasText: fixture.title }).waitFor();
 
-  await reader.goto(base + "/lending/index.html#history");
+  await reader.goto(base + "/lending#history");
   await reader.locator("#rows tr").filter({ hasText: fixture.title }).waitFor();
   await reader.getByRole("button", { name: "Выйти" }).click();
   await reader.waitForURL(base + "/");
