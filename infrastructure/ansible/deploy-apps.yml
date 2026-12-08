@@ -1,0 +1,48 @@
+---
+- name: Deploy distributed library API services
+  hosts: primary:standby
+  become: true
+  serial: 1
+
+  tasks:
+    - name: Start API services and frontend
+      ansible.builtin.command:
+        cmd: docker compose -f compose.yml -f workers.yml up -d --wait --wait-timeout 120 users catalog lending frontend
+        chdir: /opt/library/apps
+      register: api_result
+      changed_when: "'Created' in api_result.stderr or 'Started' in api_result.stderr or 'Recreated' in api_result.stderr"
+
+    - name: Start Nginx gateway
+      ansible.builtin.command:
+        cmd: docker compose -f compose.yml -f workers.yml up -d --wait --wait-timeout 120 nginx
+        chdir: /opt/library/apps
+      register: gateway_result
+      changed_when: "'Created' in gateway_result.stderr or 'Started' in gateway_result.stderr or 'Recreated' in gateway_result.stderr"
+
+    - name: Verify worker port configuration
+      ansible.builtin.shell: |
+        set -o pipefail
+        docker compose -f compose.yml -f workers.yml config --format json |
+        python3 -c '
+        import json, sys
+        services = json.load(sys.stdin)["services"]
+        for name in ["outbox-publisher", "catalog-consumer", "lending-maintenance"]:
+            assert not services[name].get("ports"), name + " publishes ports"
+            print(name + ": no published ports")
+        '
+      args:
+        executable: /bin/bash
+        chdir: /opt/library/apps
+      changed_when: false
+      no_log: true
+
+    - name: Check running application containers
+      ansible.builtin.command:
+        cmd: docker compose -f compose.yml -f workers.yml ps
+        chdir: /opt/library/apps
+      register: container_status
+      changed_when: false
+
+    - name: Show application container status
+      ansible.builtin.debug:
+        var: container_status.stdout_lines

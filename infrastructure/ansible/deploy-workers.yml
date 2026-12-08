@@ -1,0 +1,34 @@
+---
+- name: Deploy distributed library background workers
+  hosts: primary:standby
+  become: true
+  serial: 1
+
+  tasks:
+    - name: Start background workers
+      ansible.builtin.command:
+        cmd: docker compose -f compose.yml -f workers.yml up -d --wait --wait-timeout 120 outbox-publisher catalog-consumer lending-maintenance
+        chdir: /opt/library/apps
+      register: workers_result
+      changed_when: "'Created' in workers_result.stderr or 'Started' in workers_result.stderr or 'Recreated' in workers_result.stderr"
+
+    - name: Check worker containers
+      ansible.builtin.command:
+        cmd: docker compose -f compose.yml -f workers.yml ps outbox-publisher catalog-consumer lending-maintenance
+        chdir: /opt/library/apps
+      register: workers_status
+      changed_when: false
+
+    - name: Show worker status
+      ansible.builtin.debug:
+        var: workers_status.stdout_lines
+
+    - name: Check available memory
+      ansible.builtin.command:
+        cmd: free -m
+      register: memory_status
+      changed_when: false
+
+    - name: Show available memory
+      ansible.builtin.debug:
+        var: memory_status.stdout_lines

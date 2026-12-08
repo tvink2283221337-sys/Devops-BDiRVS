@@ -1,0 +1,34 @@
+---
+- name: Configure distributed Nginx gateways
+  hosts: primary:standby
+  become: true
+
+  tasks:
+    - name: Copy distributed gateway configuration
+      ansible.builtin.copy:
+        src: /home/vagrant/ansible/gateway.conf
+        dest: /opt/library/apps/gateway.conf
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Copy updated application Compose configuration
+      ansible.builtin.copy:
+        src: /home/vagrant/ansible/apps-compose.yml
+        dest: /opt/library/apps/compose.yml
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Validate Compose configuration
+      ansible.builtin.command:
+        cmd: docker compose config --quiet
+        chdir: /opt/library/apps
+      changed_when: false
+      no_log: true
+
+    - name: Validate Nginx configuration
+      ansible.builtin.command:
+        cmd: docker compose run --rm --no-deps nginx nginx -t
+        chdir: /opt/library/apps
+      changed_when: false

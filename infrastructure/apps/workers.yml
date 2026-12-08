@@ -1,0 +1,30 @@
+services:
+  outbox-publisher:
+    extends:
+      file: compose.yml
+      service: lending
+    command: ["python", "-m", "app.publisher"]
+    ports: !reset []
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+
+  catalog-consumer:
+    extends:
+      file: compose.yml
+      service: catalog
+    command: ["python", "-m", "app.consumer"]
+    ports: !reset []
+    restart: unless-stopped
+    healthcheck:
+      disable: true
+
+  lending-maintenance:
+    extends:
+      file: compose.yml
+      service: lending
+    command: ["python", "-m", "app.maintenance"]
+    ports: !reset []
+    restart: unless-stopped
+    healthcheck:
+      disable: true
