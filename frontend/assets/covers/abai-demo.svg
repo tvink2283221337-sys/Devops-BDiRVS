@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 540" role="img" aria-labelledby="title">
+  <title id="title">Путь Абая — демонстрационная обложка</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#111c2c"/>
+      <stop offset="1" stop-color="#294249"/>
+    </linearGradient>
+    <linearGradient id="field" x2=".4" y2="1">
+      <stop stop-color="#a86a3e"/>
+      <stop offset="1" stop-color="#5e3528"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h360v540H0z"/>
+  <circle cx="237" cy="306" r="39" fill="#eabf76"/>
+  <path fill="#415959" d="M0 357 51 335 113 345 178 304 210 329 234 317 269 341 302 326 360 354v186H0Z"/>
+  <path fill="#273f44" d="M0 384 73 348 118 364 180 339 220 351 262 338 360 378v162H0Z"/>
+  <path fill="url(#field)" d="M0 419q97-38 180-11t180-21v153H0Z"/>
+  <path d="M4 479q92-62 174-47t178-36M6 511q110-70 194-64t155-39" fill="none" stroke="#dfaa68" stroke-opacity=".5" stroke-width="2"/>
+  <rect x="15" y="15" width="330" height="510" rx="3" fill="none" stroke="#e3b877" stroke-opacity=".67"/>
+  <g fill="#f4d69b" text-anchor="middle">
+    <text x="180" y="75" font-family="sans-serif" font-size="13" letter-spacing="3">МУХТАР АУЭЗОВ</text>
+    <text x="180" y="158" font-family="Georgia,serif" font-size="55">Путь</text>
+    <text x="180" y="219" font-family="Georgia,serif" font-size="61" font-style="italic">Абая</text>
+    <path fill="none" stroke="#e3b877" d="M119 249h47l14-8 14 8h47"/>
+    <text x="180" y="502" font-family="sans-serif" font-size="10" letter-spacing="3">РОМАН-ЭПОПЕЯ</text>
+  </g>
+</svg>

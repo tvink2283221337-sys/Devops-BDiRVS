@@ -34,19 +34,33 @@ function cover(book) {
   container.className = "catalog-cover";
   const placeholder = element("span", "Нет обложки");
   container.append(placeholder);
-  if (!book.cover_url || !URL.canParse(book.cover_url)) return container;
+  const demo = /^Путь Абая(?: · [0-9a-f]{8})?$/u.test(book.title)
+    && book.authors.includes("Мухтар Ауэзов") ? "/assets/covers/abai-demo.svg" : null;
+  const supplied = book.cover_url && URL.canParse(book.cover_url) ? new URL(book.cover_url) : null;
+  const coverUrl = supplied && ["http:", "https:"].includes(supplied.protocol) ? supplied.href : null;
+  if (!coverUrl && !demo) return container;
 
-  const url = new URL(book.cover_url);
-  if (!["http:", "https:"].includes(url.protocol)) return container;
   const image = element("img");
-  image.alt = `Обложка книги «${book.title}»`;
+  const useDemo = () => {
+    image.alt = `Демонстрационная обложка книги «${book.title}»`;
+    image.src = demo;
+  };
   image.loading = "lazy";
   image.addEventListener("error", () => {
+    if (demo && image.getAttribute("src") !== demo) {
+      useDemo();
+      return;
+    }
     image.remove();
     placeholder.hidden = false;
-  }, { once: true });
+  });
   image.addEventListener("load", () => { placeholder.hidden = true; }, { once: true });
-  image.src = url.href;
+  if (coverUrl) {
+    image.alt = `Обложка книги «${book.title}»`;
+    image.src = coverUrl;
+  } else {
+    useDemo();
+  }
   container.append(image);
   return container;
 }
