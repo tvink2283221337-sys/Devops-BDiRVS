@@ -99,6 +99,3 @@ networks:
   middleware:
     external: true
     name: middleware_backend
-
-
-
