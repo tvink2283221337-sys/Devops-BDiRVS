@@ -1,4 +1,4 @@
-import { getUser, loginLink, startPage } from "./common.js?v=appearance-1";
+import { getUser, loginLink, startPage } from "./common.js?v=appearance-2";
 
 const account = document.querySelector("#home-account");
 const accountCard = document.querySelector("#feature-account");

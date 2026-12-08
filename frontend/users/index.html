@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="theme-color" content="#0d1624"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Личный кабинет · Library Hub</title>
-  <script src="/assets/theme.js?v=appearance-1"></script><link rel="stylesheet" href="/assets/style.css?v=appearance-1">
+  <script src="/assets/theme.js?v=appearance-2"></script><link rel="stylesheet" href="/assets/style.css?v=appearance-2">
 </head>
 <body data-section="account">
   <header id="site-header"></header>
@@ -24,15 +24,22 @@
         <div class="actions"><button>Зарегистрироваться</button><a href="#login">Уже есть аккаунт</a></div>
       </form><p>Подтверждение почты · Пока недоступно</p>
     </section>
-    <section class="panel" data-view="profile" hidden>
-      <h1>Мой профиль</h1><p id="my-role"></p>
-      <form id="profile"><div class="grid" data-profile-fields></div><button>Сохранить изменения</button></form>
-      <hr><h2>Смена пароля</h2><form id="password">
-        <label>Текущий пароль<input type="password" name="old_password" autocomplete="current-password" required></label>
-        <label>Новый пароль<input type="password" name="new_password" minlength="8" maxlength="128" autocomplete="new-password" required></label>
-        <button>Сменить пароль</button>
-      </form>
-    </section>
+    <div class="account-profile-layout" data-view="profile" hidden>
+      <section class="panel account-profile-card" aria-labelledby="profile-heading">
+        <h1 id="profile-heading">Мой профиль</h1><p id="my-role"></p>
+        <form id="profile"><div class="grid" data-profile-fields></div><button>Сохранить изменения</button></form>
+        <hr><h2>Смена пароля</h2><form id="password">
+          <label>Текущий пароль<input type="password" name="old_password" autocomplete="current-password" required></label>
+          <label>Новый пароль<input type="password" name="new_password" minlength="8" maxlength="128" autocomplete="new-password" required></label>
+          <button>Сменить пароль</button>
+        </form>
+      </section>
+      <section class="panel account-appearance" aria-labelledby="appearance-heading">
+        <h2 id="appearance-heading">Внешний вид</h2>
+        <p>Настройки применяются ко всему сайту и сохраняются в этом браузере.</p>
+        <div data-appearance-controls></div>
+      </section>
+    </div>
     <section data-view="directory" hidden>
       <h1 id="directory-title"></h1>
       <form id="search" class="panel">
@@ -51,6 +58,6 @@
       <label>Отчество (необязательно)<input name="middle_name" maxlength="100" autocomplete="additional-name"></label>
       <label>Телефон (необязательно)<input name="phone" type="tel" maxlength="32" autocomplete="tel"></label>
     </template>
-  </main><script type="module" src="/users/ui.js?v=appearance-1"></script>
+  </main><script type="module" src="/users/ui.js?v=appearance-2"></script>
   <footer id="site-footer"></footer>
 </body></html>

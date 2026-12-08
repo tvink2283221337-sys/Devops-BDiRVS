@@ -225,20 +225,16 @@ p, a, h2 { overflow-wrap: anywhere; }
 :root[data-motion="off"] .hero-aside .book-shape { translate: none; }
 :root[data-motion="off"] { scroll-behavior: auto; }
 
-.appearance-dialog {
-  width: min(calc(100% - 2rem), 31rem);
-  max-height: min(90dvh, 44rem);
-  overflow: auto;
-  padding: clamp(1rem, 4vw, 1.65rem);
-  border: 1px solid var(--input-line);
-  border-radius: 12px;
-  background: var(--panel);
-  color: var(--text);
-  box-shadow: 0 16px 50px var(--shadow-lift);
+.account-profile-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 23rem);
+  align-items: start;
+  gap: clamp(1rem, 3vw, 2rem);
 }
-.appearance-dialog::backdrop { background: var(--backdrop); }
-.appearance-dialog > p:not(.appearance-status) { color: var(--muted); }
-.appearance-controls { display: grid; gap: .8rem; margin-block: 1rem; }
-.appearance-status { color: var(--success); }
-.appearance-dialog > .actions { margin-top: 1rem; }
-.site-account .appearance-toggle { padding-inline: .6rem; }
+.account-profile-layout > .panel { max-width: none; min-width: 0; margin: 0; }
+.account-appearance > p { color: var(--muted); margin-block: 0 1rem; }
+.appearance-controls { display: grid; gap: .8rem; margin-block: 0 1rem; }
+.appearance-status { color: var(--success); margin-bottom: 0; }
+@media (max-width: 850px) {
+  .account-profile-layout { grid-template-columns: minmax(0, 1fr); }
+}
