@@ -18,7 +18,12 @@ services:
 
   rabbitmq:
     volumes:
-      - ./monitoring/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
+      - type: bind
+        source: ./monitoring/rabbitmq/enabled_plugins
+        target: /etc/rabbitmq/enabled_plugins
+        read_only: true
+        bind:
+          create_host_path: false
 
   nginx:
     volumes:

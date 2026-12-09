@@ -1,49 +1,97 @@
-# Library system full monitoring — Stage 3
+# Мониторинг в кабинете администратора
 
-Requires existing 4 Compose files, local `.env`, and `monitoring/grafana/dashboards/docker-monitoring.json` already exported by the user.
+Вкладка `/account#monitoring` доступна после входа с ролью `admin`. Браузер делает
+запросы к двум маршрутам Users API через тот же HTTPS Gateway. Users проверяет
+сессию и роль при каждом запросе. Источники могут работать независимо друг от друга.
 
-## Commands (Windows PowerShell in project root)
+| Режим | Готовность и HTTP | CPU и память | Логи |
+| --- | --- | --- | --- |
+| Только приложение | Источник выключен | Источник выключен | Источник выключен |
+| Базовый Compose | Цели приложения не скрейпятся | cAdvisor, если доступны Docker-метки | С дополнением для Loki и Alloy |
+| Расширенный локальный Compose | По одной цели Users, Catalog и Lending | Сумма по контейнерам сервиса в текущем Compose-проекте | Alloy → Loki, фильтр по проекту и сервису |
+| VM3 | По одной цели каждого сервиса на VM1 и VM2 | Сумма по найденным контейнерам сервиса | Alloy → Loki, фильтр по сервису, узел указан в записях |
 
-Use `$files` as a variable; copy these lines exactly:
+## Локальный запуск из PowerShell
 
-```powershell
-$files = @('-f','docker-compose.yml','-f','docker-compose.nginx.yml','-f','docker-compose.monitoring.yml','-f','docker-compose.logging.yml','-f','docker-compose.monitoring.extended.yml')
-docker compose @files config --quiet
-docker compose @files up -d
-docker compose @files ps
-```
-
-The RabbitMQ and NGINX containers may be recreated, but named volumes remain intact. NEVER use `down -v` on your existing stack.
-
-Check `http://localhost:9090/targets` jobs `postgres`, `redis`, `rabbitmq`, `nginx`, `cadvisor`, `loki`, `alloy` -> UP. `http://localhost:9090/alerts` should show no firing target-down alert after stabilization. In Grafana, look under Dashboards > Provisioned Monitoring, after Grafana has loaded the exported JSON file.
-
-Validate the exported dashboard JSON is **Classic** before expecting file provisioning to work. In PowerShell:
-
-```powershell
-$d = Get-Content .\monitoring\grafana\dashboards\docker-monitoring.json -Raw | ConvertFrom-Json
-$d.PSObject.Properties.Name
-```
-
-The Classic model generally contains top-level `panels` and `title`. If you see top-level `kind`, `apiVersion` and `spec`, it is a newer v2 resource. Export a Classic JSON from Grafana for classic file provisioning or use Grafana v2-compatible provisioning. Original dashboard in Grafana volume is not deleted by these files; the provisioned copy appears in a separate folder. Edits to provisioned dashboard should be made in source JSON.
-
-## Bring Users, Catalog and Lending under app-specific monitoring
-
-Current state when bundle was created: Users and Catalog exist in feature branches, Lending was not yet committed. It is NOT possible to validate missing containers. `cAdvisor` and `Alloy` monitor any containers that actually run in Docker; for application metrics and health checks, all microservices must be running and reachable via the private `backend` Docker network and exposing `/metrics` and `/health/ready` per `docs/API.md`.
-
-Only once all three are running, copy the examples into live targets:
+Запускайте приложение из ветки с вкладкой мониторинга. Настройте его по
+[README](README.md#запуск-интегрированной-библиотеки-из-чистого-клона).
+В тот же локальный `.env` добавьте `GRAFANA_ADMIN_PASSWORD`. Для новой базы
+сначала выполните миграции штатным скриптом. Используйте имя уже поднятого
+проекта, если приложение было запущено раньше.
 
 ```powershell
-Copy-Item .\monitoring\prometheus\examples\services.example.json .\monitoring\prometheus\targets\services.json -Force
-Copy-Item .\monitoring\prometheus\examples\health.example.json .\monitoring\prometheus\targets\health.json -Force
+$project = 'library-integrated'
+.\scripts\start-library.ps1 -ProjectName $project
+$files = @('-f','docker-compose.yml','-f','docker-compose.workers.yml','-f','docker-compose.nginx.yml','-f','docker-compose.frontend.yml','-f','docker-compose.monitoring.yml','-f','docker-compose.logging.yml','-f','docker-compose.monitoring.extended.yml')
+docker compose -p $project @files config --quiet
+docker compose -p $project @files up -d --build
+docker compose -p $project @files ps
 ```
 
-Prometheus reloads `file_sd_configs` periodically (30s). Services must have those exact DNS names or edit target JSON to match the Compose service names. If they are not running yet, keep the target JSON files set to `[]`: otherwise `DOWN` is expected and does not prove the exporter is broken. Note that HTTP 2xx ready probe alone is insufficient to prove full integration. Validate services in Prometheus Targets. Application readiness alerts are recorded in Prometheus and are not automatically sent to email.
+Адрес вкладки по умолчанию `https://localhost:8080/account#monitoring`. Кнопка
+открывает `http://localhost:3000/` или заданный `GRAFANA_PUBLIC_URL`. Порт по
+умолчанию можно заменить через `GRAFANA_HOST_PORT`. Users подключается по
+внутренним Docker-адресам `http://prometheus:9090` и `http://loki:3100`.
+`MONITORING_PROMETHEUS_URL` и `MONITORING_LOKI_URL` переопределяют адреса.
+Пустое значение отключает соответствующий источник. Для базового режима
+исключите последний файл из `$files`. Исключите также `docker-compose.logging.yml`,
+если нужен запуск без Loki и Alloy.
 
-## Security and notes
+В расширенном режиме RabbitMQ читает
+[monitoring/rabbitmq/enabled_plugins](monitoring/rabbitmq/enabled_plugins).
+Файл включает `rabbitmq_management` и `rabbitmq_prometheus`. Проверить цели
+можно на `http://localhost:9090/targets`. Для первых расчётов частоты и p95
+нужно дождаться нескольких сборов метрик и выполнить запросы к приложению.
+В Docker Desktop cAdvisor получает Docker-метки через сокет containerd в
+смонтированном `/rootfs/run/containerd/containerd.sock`. Переменная
+`CADVISOR_CONTAINERD_SOCKET` задаёт другой путь внутри контейнера.
 
-- This is for a local учебный стенд, not a hardened production environment.
-- Exporters have no Windows-published ports; access remains inside Docker networks.
-- Do not commit `.env`, TLS keys, passwords, or access tokens. `git diff --cached --name-only` before committing.
-- `postgres-exporter` uses the existing PostgreSQL administrative account in local testing. Use a dedicated monitoring role with limited privileges for any real deployment.
-- Docker Socket is sensitive, already used by the existing cAdvisor/Alloy setup; protect the host accordingly.
-- Grafana dashboard JSON and config are stored in GitHub after YOU run `git add / commit / push`.
+## Подключение к VM3
+
+Prometheus на VM3 опубликован на `127.0.0.1:9090`. С VM1 и VM2 Users может
+обращаться к нему через Grafana с UID источника `prometheus`.
+[Прокси источника Grafana](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/data_source/#data-source-proxy-calls)
+
+Создайте сервисную учётную запись Grafana с ролью Viewer и токеном.
+Задайте настройки в `/opt/library/apps/.env` на обеих ВМ с Users.
+Храните токен в этом файле с серверными секретами. Адрес в `GRAFANA_PUBLIC_URL`
+должен быть доступен браузеру администратора.
+
+```dotenv
+MONITORING_PROMETHEUS_URL=http://192.168.56.13:3000/api/datasources/proxy/uid/prometheus
+MONITORING_LOKI_URL=http://192.168.56.13:3100
+GRAFANA_PUBLIC_URL=http://192.168.56.13:3000/
+```
+
+Задайте `MONITORING_PROMETHEUS_TOKEN` токеном сервисной учётной записи.
+Для источников с Bearer-аутентификацией поддерживается также `MONITORING_LOKI_TOKEN`.
+Существующий Loki принимает соединения из приватной сети стенда. Для VM3
+оставьте `MONITORING_COMPOSE_PROJECT` пустым, поскольку текущие Alloy-агенты
+помечают потоки `service`, `node`, `container` и `stream`.
+
+После обновления `/opt/library/apps/compose.yml` из репозитория и выбора
+`IMAGE_TAG` релиза примените конфигурацию на VM1 и VM2 последовательно.
+
+```sh
+cd /opt/library/apps
+docker compose -f compose.yml -f workers.yml config --quiet
+docker compose -f compose.yml -f workers.yml up -d --no-deps users frontend
+```
+
+## Метрики и фильтры API
+
+Prometheus получает `probe_success` и `up` из задания `application-readiness`.
+Метка `instance` указывает цель проверки, `node` различает реплики на ВМ.
+Для HTTP используются `{users,catalog,lending}_http_requests_total` с метками
+`route`, `method`, `status` и `{users,catalog,lending}_http_request_duration_seconds_bucket`.
+Вкладка показывает частоту, долю 5xx и p95 за пять минут по репликам сервиса.
+Из расчёта исключены `/metrics`, `/health/*` и запросы самой вкладки. CPU
+отображается в ядрах по `container_cpu_usage_seconds_total`, память в МиБ по
+`container_memory_working_set_bytes`. Контейнеры определяются по метке
+`container_label_com_docker_compose_service`.
+
+`GET /users/monitoring/summary` возвращает сводку и браузерный адрес Grafana.
+`GET /users/monitoring/logs` принимает `service` (`users`, `catalog`, `lending`)
+и `interval` (`15m`, `1h`, `6h`). Выдача ограничена 50 последними записями и
+4000 символами на запись. Успешный ответ содержит статус `ok`, `disabled`
+или `unavailable`. Запросы к обоим источникам формирует Users.

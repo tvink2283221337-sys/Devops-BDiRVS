@@ -250,12 +250,13 @@ export function mountNavigation() {
     const hash = location.hash;
     const readers = section === "account" && staff && hash === "#readers";
     const accounts = section === "account" && role === "admin" && hash === "#accounts";
+    const monitoring = section === "account" && role === "admin" && hash === "#monitoring";
     nav.replaceChildren(link("Главная", "/", section === "home"), link("Каталог", "/catalog", section === "catalog" || (section === "staff" && !staff)));
     nav.append(link(role === "reader" ? "Мои книги" : "Выдача", "/lending", section === "lending"));
     if (staff) nav.append(link("Управление каталогом", "/catalog/staff", section === "staff"), link("Читатели", "/account#readers", readers));
-    if (role === "admin") nav.append(link("Пользователи", "/account#accounts", accounts));
+    if (role === "admin") nav.append(link("Пользователи", "/account#accounts", accounts), link("Мониторинг", "/account#monitoring", monitoring));
     const loginTarget = section === "account" ? "#login" : loginLink(location.pathname);
-    account.replaceChildren(themeButton, link(user ? "Мой кабинет" : "Войти", user ? "/account" : loginTarget, section === "account" && !readers && !accounts));
+    account.replaceChildren(themeButton, link(user ? "Мой кабинет" : "Войти", user ? "/account" : loginTarget, section === "account" && !readers && !accounts && !monitoring));
     if (user) {
       const button = create("button", "Выйти", "secondary");
       button.type = "button";

@@ -9,6 +9,7 @@ from .config import secrets
 from .db import engine
 from .errors import install_handlers
 from .models import RefreshToken, User
+from .monitoring import router as monitoring_router
 from .routes import router
 
 requests = Counter("users_http_requests_total", "Requests by matched route", ["route", "method", "status"])
@@ -25,6 +26,7 @@ app = FastAPI(title="Users Service", docs_url="/users/docs", redoc_url=None,
               swagger_ui_oauth2_redirect_url=None, openapi_url="/users/openapi.json", lifespan=lifespan)
 install_handlers(app)
 app.include_router(router)
+app.include_router(monitoring_router)
 
 
 @app.middleware("http")

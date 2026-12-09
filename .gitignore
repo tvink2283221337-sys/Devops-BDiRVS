@@ -142,6 +142,9 @@ celerybeat.pid
 mnesia/
 rabbitmq/
 rabbitmq-data/
+!/monitoring/rabbitmq/
+/monitoring/rabbitmq/*
+!/monitoring/rabbitmq/enabled_plugins
 
 # ActiveMQ
 activemq-data/

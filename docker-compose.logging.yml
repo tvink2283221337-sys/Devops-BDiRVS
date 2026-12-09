@@ -1,5 +1,9 @@
 # Add alongside docker-compose.yml, docker-compose.nginx.yml and docker-compose.monitoring.yml.
 services:
+  users:
+    environment:
+      MONITORING_LOKI_URL: ${MONITORING_LOKI_URL-http://loki:3100}
+
   loki:
     image: grafana/loki:3.7.0
     restart: unless-stopped

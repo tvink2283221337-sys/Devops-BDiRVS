@@ -1,4 +1,5 @@
-import { accountReturn, api, clearSession, getUser, login, showMessage, startPage, updateUser } from "../assets/common.js?v=appearance-2";
+import { accountReturn, api, clearSession, getUser, login, showMessage, startPage, updateUser } from "../assets/common.js?v=monitoring-1";
+import { setMonitoringActive } from "../assets/monitoring.js?v=1";
 
 const $ = selector => document.querySelector(selector);
 const roles = { reader: "Читатель", librarian: "Библиотекарь", admin: "Администратор" };
@@ -42,10 +43,11 @@ function onSubmit(id, action) {
   });
 }
 onSubmit("#login", async (data, form) => {
-  await login(data.username, data.password);
+  const user = await login(data.username, data.password);
   form.reset();
   const next = accountReturn(new URLSearchParams(location.search).get("next"));
   if (next) location.assign(next);
+  else if (location.hash === "#monitoring" && user.role === "admin") await render();
   else location.hash = "profile";
 });
 onSubmit("#register", async (data, form) => {
@@ -149,12 +151,13 @@ async function render() {
   requestNumber++;
   const user = getUser();
   view = location.hash.slice(1) || (user ? "profile" : "login");
-  if (!["profile", "login", "register", "readers", "accounts"].includes(view)) view = "profile";
+  if (!["profile", "login", "register", "readers", "accounts", "monitoring"].includes(view)) view = "profile";
   if (!user && !["login", "register"].includes(view)) view = "login";
   if (user && ["login", "register"].includes(view)) view = "profile";
-  if ((view === "accounts" && user?.role !== "admin") || (view === "readers" && user?.role === "reader")) view = "profile";
+  if ((["accounts", "monitoring"].includes(view) && user?.role !== "admin") || (view === "readers" && user?.role === "reader")) view = "profile";
   const listing = ["readers", "accounts"].includes(view);
   for (const section of document.querySelectorAll("[data-view]")) section.hidden = section.dataset.view !== (listing ? "directory" : view);
+  setMonitoringActive(view === "monitoring");
   if (view === "profile") {
     $("#my-role").textContent = roles[user.role];
     for (const input of $("#profile").querySelectorAll("input")) input.value = user[input.name] || "";

@@ -233,6 +233,22 @@ p, a, h2 { overflow-wrap: anywhere; }
 }
 .account-profile-layout > .panel { max-width: none; min-width: 0; margin: 0; }
 .account-appearance > p { color: var(--muted); margin-block: 0 1rem; }
+
+.monitoring > .panel { max-width: none; }
+.monitoring-toolbar { justify-content: space-between; flex-wrap: wrap; margin-bottom: .75rem; }
+.monitoring-toolbar > h2 { margin: 0; }
+.monitoring table { min-width: 44rem; }
+.monitoring thead th { white-space: nowrap; }
+.monitoring :where([role="status"], .monitoring-note) { color: var(--muted); }
+.monitoring [role="status"]:empty { display: none; }
+.monitoring-replicas, .monitoring-logs { list-style: none; margin: 0; padding: 0; }
+.monitoring-replicas li { overflow-wrap: anywhere; }
+.monitoring-replicas [data-ready="true"] { color: var(--success); }
+.monitoring-replicas [data-ready="false"] { color: var(--danger); }
+#monitoring-filters { display: flex; flex-wrap: wrap; align-items: end; }
+.monitoring-logs { max-height: 32rem; overflow: auto; }
+.monitoring-logs li { border-top: 1px solid var(--line); padding-block: .8rem; color: var(--muted); overflow-wrap: anywhere; }
+.monitoring-logs pre { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); margin: .4rem 0 0; }
 .appearance-controls { display: grid; gap: .8rem; margin-block: 0 1rem; }
 .appearance-status { color: var(--success); margin-bottom: 0; }
 @media (max-width: 850px) {

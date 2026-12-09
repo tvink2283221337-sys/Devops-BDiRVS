@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="theme-color" content="#0d1624"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Личный кабинет · Library Hub</title>
-  <script src="/assets/theme.js?v=appearance-2"></script><link rel="stylesheet" href="/assets/style.css?v=appearance-2">
+  <script src="/assets/theme.js?v=appearance-2"></script><link rel="stylesheet" href="/assets/style.css?v=monitoring-1">
 </head>
 <body data-section="account">
   <header id="site-header"></header>
@@ -51,6 +51,36 @@
       <p id="count" role="status"></p><div id="results"></div>
       <div class="actions"><button id="prev" class="secondary" type="button">Назад</button><button id="next" class="secondary" type="button">Далее</button></div>
     </section>
+    <section class="monitoring" data-view="monitoring" aria-labelledby="monitoring-title" hidden>
+      <h1 id="monitoring-title">Мониторинг</h1>
+      <section class="panel" aria-labelledby="monitoring-summary-heading">
+        <div class="actions monitoring-toolbar">
+          <h2 id="monitoring-summary-heading">Сервисы</h2>
+          <div class="actions">
+            <button class="secondary" type="button" id="monitoring-refresh">Обновить</button>
+            <a class="primary" id="monitoring-grafana" target="_blank" rel="noopener noreferrer" hidden>Открыть Grafana</a>
+          </div>
+        </div>
+        <p id="monitoring-summary-status" role="status"></p>
+        <div class="table-frame" id="monitoring-table" role="region" aria-label="Таблица состояния сервисов" tabindex="0" hidden>
+          <table aria-describedby="monitoring-metric-note">
+            <thead><tr><th scope="col">Сервис</th><th scope="col">Готовность реплик</th><th scope="col">Запросы/с</th><th scope="col">Ошибки 5xx, %</th><th scope="col">p95, мс</th><th scope="col">CPU, ядра</th><th scope="col">Память, МиБ</th></tr></thead>
+            <tbody id="monitoring-services"></tbody>
+          </table>
+        </div>
+        <p class="monitoring-note" id="monitoring-metric-note" hidden>HTTP и CPU за последние 5 минут. «—» означает, что данных пока нет.</p>
+      </section>
+      <section class="panel" aria-labelledby="monitoring-logs-heading">
+        <h2 id="monitoring-logs-heading">Логи</h2>
+        <form id="monitoring-filters" class="actions">
+          <label>Сервис<select name="service"><option value="users">Users</option><option value="catalog">Catalog</option><option value="lending">Lending</option></select></label>
+          <label>Интервал<select name="interval"><option value="15m">15 минут</option><option value="1h">1 час</option><option value="6h">6 часов</option></select></label>
+          <button class="secondary">Показать логи</button>
+        </form>
+        <p id="monitoring-logs-status" role="status"></p>
+        <ul id="monitoring-logs" class="monitoring-logs" aria-label="Последние записи"></ul>
+      </section>
+    </section>
     <template id="fields"><label>Логин<input name="username" minlength="3" maxlength="64" autocomplete="username" required></label>
       <label>Электронная почта<input name="email" type="email" maxlength="254" autocomplete="email" required></label>
       <label>Имя<input name="first_name" maxlength="100" autocomplete="given-name" required></label>
@@ -58,6 +88,6 @@
       <label>Отчество (необязательно)<input name="middle_name" maxlength="100" autocomplete="additional-name"></label>
       <label>Телефон (необязательно)<input name="phone" type="tel" maxlength="32" autocomplete="tel"></label>
     </template>
-  </main><script type="module" src="/users/ui.js?v=appearance-2"></script>
+  </main><script type="module" src="/users/ui.js?v=monitoring-1"></script>
   <footer id="site-footer"></footer>
 </body></html>
