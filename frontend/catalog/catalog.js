@@ -1,4 +1,4 @@
-import { loginLink } from "../assets/common.js?v=appearance-2";
+import { loginLink } from "../assets/common.js?v=header-1";
 
 function element(tag, content) {
   const node = document.createElement(tag);

@@ -228,7 +228,7 @@ export function mountNavigation() {
     if (!event.target.closest("a") || menu.getAttribute("aria-expanded") !== "true") return;
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     setMenu(false);
-    if (window.matchMedia("(max-width: 760px)").matches) menu.focus();
+    if (menu.getClientRects().length) menu.focus();
   });
   headerInner.addEventListener("keydown", event => {
     if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {

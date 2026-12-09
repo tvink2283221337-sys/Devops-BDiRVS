@@ -1,4 +1,4 @@
-import { api } from "./common.js?v=monitoring-1";
+import { api } from "./common.js?v=header-1";
 
 const byId = id => document.getElementById(`monitoring-${id}`);
 const serviceNames = { users: "Users", catalog: "Catalog", lending: "Lending" };

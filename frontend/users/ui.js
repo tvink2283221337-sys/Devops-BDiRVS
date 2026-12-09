@@ -1,5 +1,5 @@
-import { accountReturn, api, clearSession, getUser, login, showMessage, startPage, updateUser } from "../assets/common.js?v=monitoring-1";
-import { setMonitoringActive } from "../assets/monitoring.js?v=1";
+import { accountReturn, api, clearSession, getUser, login, showMessage, startPage, updateUser } from "../assets/common.js?v=header-1";
+import { setMonitoringActive } from "../assets/monitoring.js?v=header-1";
 
 const $ = selector => document.querySelector(selector);
 const roles = { reader: "Читатель", librarian: "Библиотекарь", admin: "Администратор" };

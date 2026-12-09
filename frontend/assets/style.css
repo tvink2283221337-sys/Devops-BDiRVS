@@ -62,16 +62,25 @@ body {
   background: radial-gradient(circle at 85% 0%, var(--hero-glow) 0, transparent 34%), var(--bg);
 }
 .site-width, main { width: min(1200px, calc(100% - 48px)); margin-inline: auto; }
-#site-header { background: var(--header-bg); border-bottom: 1px solid var(--line); }
-.site-header-inner, .site-footer-inner, .site-nav, .site-account, .actions {
+#site-header { background: var(--header-bg); border-bottom: 1px solid var(--line); container-type: inline-size; }
+.site-footer-inner, .site-nav, .site-account, .actions {
   display: flex; align-items: center; flex-wrap: wrap;
 }
-.site-header-inner { justify-content: space-between; min-height: 76px; gap: .5rem 1.5rem; padding-block: .6rem; }
-.site-nav { justify-content: center; gap: .25rem 1.5rem; }
-.site-account { gap: .8rem; }
+.site-header-inner {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) max-content minmax(max-content, 1fr);
+  align-items: center;
+  width: min(88rem, calc(100% - 48px));
+  min-height: 76px;
+  gap: .5rem clamp(.8rem, 1.3vw, 1.4rem);
+  padding-block: .6rem;
+}
+.site-header-inner > .brand { justify-self: start; }
+.site-nav { flex-wrap: nowrap; gap: .25rem clamp(.6rem, 1.1vw, 1.25rem); }
+.site-account { justify-self: end; flex-wrap: nowrap; gap: .65rem; }
 .brand { display: inline-flex; align-items: center; gap: 12px; white-space: nowrap; color: var(--text); text-decoration: none; font-size: .82rem; font-weight: 800; letter-spacing: .17em; text-transform: uppercase; }
 .brand-icon { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--accent); color: var(--accent); font: bold 22px Georgia, serif; letter-spacing: normal; transform: rotate(-7deg); }
-.site-nav a, .site-account a { text-decoration: none; color: var(--muted); font-size: .89rem; font-weight: 600; padding-block: .55rem; border-bottom: 1px solid transparent; }
+.site-nav a, .site-account a { text-decoration: none; white-space: nowrap; color: var(--muted); font-size: .89rem; font-weight: 600; padding-block: .55rem; border-bottom: 1px solid transparent; }
 .site-nav a:hover, .site-account a:hover, .site-nav a[aria-current], .site-account a[aria-current] { color: var(--accent); border-color: currentColor; }
 .site-account button { font-size: .83rem; min-height: 34px; padding: .35rem .8rem; }
 #site-footer { margin-top: auto; border-top: 1px solid var(--line); }
@@ -119,9 +128,6 @@ dd { margin: 0 0 .6rem; overflow-wrap: anywhere; }
 p, a, h2 { overflow-wrap: anywhere; }
 @media (max-width: 760px) {
   .site-width, main { width: calc(100% - 30px); }
-  .site-header-inner { gap: .3rem .75rem; padding-block: .8rem; }
-  .site-nav { order: 3; justify-content: flex-start; width: 100%; gap: .1rem 1rem; }
-  .site-account { margin-inline-start: auto; }
 }
 
 /* Shared interaction feedback. Motion is skipped when the OS asks for less. */
@@ -195,13 +201,18 @@ p, a, h2 { overflow-wrap: anywhere; }
 }
 
 .site-menu-toggle { display: none; }
-@media (max-width: 760px) {
+@container (width < 68rem) {
+  .site-header-inner { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem .75rem; padding-block: .8rem; }
+  .site-nav { order: 3; flex-wrap: wrap; width: 100%; gap: .1rem 1rem; }
+  .site-nav a { white-space: normal; }
+  .site-account { margin-inline-start: auto; }
   .site-menu-toggle { display: inline-flex; min-height: 36px; padding: .35rem .7rem; font-size: .86rem; }
   .site-header-inner[data-menu-open="false"] .site-nav { display: none; }
   .site-header-inner[data-menu-open="true"] .site-nav { border-top: 1px solid var(--line); padding-top: .4rem; }
-}
-@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
-  .site-header-inner[data-menu-open="true"] .site-nav { animation: hub-enter 180ms var(--motion-ease) both; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .site-header-inner[data-menu-open="true"] .site-nav { animation: hub-enter 180ms var(--motion-ease) both; }
+  }
 }
 
 .site-account .theme-switch {
@@ -211,7 +222,7 @@ p, a, h2 { overflow-wrap: anywhere; }
   white-space: nowrap;
 }
 .theme-switch .theme-icon { font-size: 1rem; line-height: 1; }
-@media (max-width: 760px) {
+@container (width < 76rem) {
   .theme-switch .theme-label { display: none; }
 }
 
