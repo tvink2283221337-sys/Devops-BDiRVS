@@ -1,0 +1,122 @@
+---
+- name: Prepare the Users API monitoring credential
+  hosts: infrastructure
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+  vars:
+    grafana_url: http://192.168.56.13:3000
+    account_name: library-users-monitoring
+    token_path: /opt/library/monitoring/.users-monitoring-token
+  tasks:
+    - name: Wait for Grafana
+      ansible.builtin.uri:
+        url: "{{ grafana_url }}/api/health"
+        timeout: 5
+      register: grafana_health
+      until: grafana_health.status == 200
+      retries: 24
+      delay: 5
+
+    - name: Check for the saved monitoring token
+      ansible.builtin.stat:
+        path: "{{ token_path }}"
+      register: token_file
+
+    - name: Provision the monitoring token on first deployment
+      when: not token_file.stat.exists
+      no_log: true
+      vars:
+        grafana_password: "{{ (grafana_env.content | b64decode).splitlines() | select('match', '^GRAFANA_ADMIN_PASSWORD=') | first | regex_replace('^GRAFANA_ADMIN_PASSWORD=', '') }}"
+        matching_accounts: "{{ accounts.json.serviceAccounts | selectattr('name', 'equalto', account_name) | list }}"
+      block:
+        - name: Read the Grafana administrator configuration
+          ansible.builtin.slurp:
+            src: /opt/library/monitoring/.env
+          register: grafana_env
+
+        - name: Find the Grafana service account
+          ansible.builtin.uri:
+            url: "{{ grafana_url }}/api/serviceaccounts/search?query={{ account_name }}"
+            url_username: admin
+            url_password: "{{ grafana_password }}"
+            force_basic_auth: true
+          register: accounts
+
+        - name: Create the Grafana Viewer account
+          ansible.builtin.uri:
+            url: "{{ grafana_url }}/api/serviceaccounts"
+            url_username: admin
+            url_password: "{{ grafana_password }}"
+            force_basic_auth: true
+            method: POST
+            body_format: json
+            body:
+              name: "{{ account_name }}"
+              role: Viewer
+            status_code: 201
+          register: created_account
+          when: matching_accounts | length == 0
+
+        - name: Create the server token
+          ansible.builtin.uri:
+            url: "{{ grafana_url }}/api/serviceaccounts/{{ account.id }}/tokens"
+            url_username: admin
+            url_password: "{{ grafana_password }}"
+            force_basic_auth: true
+            method: POST
+            body_format: json
+            body:
+              name: "users-api-{{ now(utc=true, fmt='%Y%m%d%H%M%S%f') }}"
+            status_code: [200, 201]
+          register: created_token
+          vars:
+            account: "{{ (matching_accounts | first) if matching_accounts else created_account.json }}"
+
+        - name: Store the service token on VM3
+          ansible.builtin.copy:
+            dest: "{{ token_path }}"
+            owner: root
+            group: root
+            mode: '0600'
+            content: "{{ created_token.json.key }}\n"
+
+    - name: Load the service token for distribution
+      ansible.builtin.slurp:
+        src: "{{ token_path }}"
+      register: users_monitoring_token
+      no_log: true
+
+- name: Connect the Users API to VM3 monitoring
+  hosts: primary:standby
+  become: true
+  gather_facts: false
+  serial: 1
+  any_errors_fatal: true
+  tasks:
+    - name: Verify the Prometheus proxy from the application node
+      ansible.builtin.uri:
+        url: http://192.168.56.13:3000/api/datasources/proxy/uid/prometheus/api/v1/query?query=up
+        headers:
+          Authorization: "Bearer {{ hostvars['vm3'].users_monitoring_token.content | b64decode | trim }}"
+        timeout: 10
+      no_log: true
+
+    - name: Write private source configuration to Users
+      ansible.builtin.blockinfile:
+        path: /opt/library/apps/.env
+        marker: '# {mark} USERS MONITORING'
+        mode: '0600'
+        block: |
+          MONITORING_PROMETHEUS_URL=http://192.168.56.13:3000/api/datasources/proxy/uid/prometheus
+          MONITORING_PROMETHEUS_TOKEN={{ hostvars['vm3'].users_monitoring_token.content | b64decode | trim }}
+          MONITORING_LOKI_URL=http://192.168.56.13:3100
+          GRAFANA_PUBLIC_URL=http://192.168.56.13:3000/
+      no_log: true
+
+    - name: Apply the source configuration to Users
+      ansible.builtin.command:
+        cmd: docker compose -f compose.yml -f workers.yml up -d --no-deps --wait users
+        chdir: /opt/library/apps
+      register: users_result
+      changed_when: "'Recreated' in users_result.stderr or 'Started' in users_result.stderr"

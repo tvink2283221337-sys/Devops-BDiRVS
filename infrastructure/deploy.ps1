@@ -1,6 +1,7 @@
 param(
     [switch]$SkipVagrantUp,
-    [switch]$PrepareOnly
+    [switch]$PrepareOnly,
+    [switch]$UseLocalImages
 )
 
 $ErrorActionPreference = "Stop"
@@ -11,6 +12,14 @@ function Invoke-Vagrant {
 
     if ($LASTEXITCODE -ne 0) {
         throw "Vagrant command failed: $($args[0])"
+    }
+}
+
+function Invoke-Docker {
+    & docker @args
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "Docker command failed: $($args[0])"
     }
 }
 
@@ -112,6 +121,46 @@ if ($PrepareOnly) {
 
 Write-Host "[7/7] Deploying distributed infrastructure"
 
-Invoke-Vagrant ssh vm1 -c "ansible-playbook -i /home/vagrant/ansible/inventory.ini /home/vagrant/ansible/site.yml"
+$deploy = "ansible-playbook -i /home/vagrant/ansible/inventory.ini /home/vagrant/ansible/site.yml"
+if ($UseLocalImages) {
+    $revision = git rev-parse --short=12 HEAD
+    if ($LASTEXITCODE -ne 0 -or $revision -notmatch '^[a-f0-9]{12}$') {
+        throw 'Could not determine the checkout revision.'
+    }
+    $tag = "local-$revision"
+    $contexts = [ordered]@{
+        users = '..\users-service'
+        catalog = '..\catalog-service'
+        lending = '..\lending-service'
+        frontend = '..\frontend'
+    }
+    $images = foreach ($service in $contexts.Keys) {
+        $image = "ghcr.io/tvink2283221337-sys/devops-${service}:$tag"
+        Invoke-Docker build -t $image $contexts[$service] | Out-Host
+        $image
+    }
+
+    $imageArchive = 'library-images-' + [guid]::NewGuid().ToString('N') + '.tar'
+    $localArchive = Join-Path ([IO.Path]::GetTempPath()) $imageArchive
+    $remoteArchive = "/tmp/$imageArchive"
+    try {
+        Invoke-Docker save --output $localArchive @images
+        foreach ($node in @('vm1', 'vm2')) {
+            Invoke-Vagrant upload $localArchive $remoteArchive $node
+            Invoke-Vagrant ssh $node -c "if sudo docker load -i $remoteArchive; then rm -f $remoteArchive; else rm -f $remoteArchive; exit 1; fi"
+        }
+    } finally {
+        if (Test-Path -LiteralPath $localArchive) {
+            Remove-Item -LiteralPath $localArchive
+        }
+    }
+    $deploy += " -e library_image_tag=$tag -e library_use_local_images=true"
+}
+
+Invoke-Vagrant ssh vm1 -c $deploy
+
+if ($UseLocalImages) {
+    Invoke-Vagrant ssh vm1 -c "ansible-playbook -i /home/vagrant/ansible/inventory.ini /home/vagrant/ansible/configure-app-monitoring.yml"
+}
 
 Write-Host "DEPLOYMENT COMPLETED SUCCESSFULLY"

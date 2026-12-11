@@ -51,5 +51,5 @@
 
     - name: Start PostgreSQL Primary
       ansible.builtin.command:
-        cmd: docker compose -f compose.yml up -d
+        cmd: docker compose -f compose.yml up -d --wait --wait-timeout 120
         chdir: /opt/library/postgres-primary

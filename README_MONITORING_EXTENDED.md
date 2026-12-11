@@ -48,11 +48,21 @@ docker compose -p $project @files ps
 
 ## Подключение к VM3
 
+Для первичного развёртывания на Vagrant из текущей рабочей копии запустите
+из корня проекта команду ниже. Docker Desktop собирает образы, скрипт загружает
+их на VM1 и VM2 и подключает Users к источникам VM3. Токен Grafana создаётся
+на VM3 и сохраняется в серверных файлах. Для повтора после сбоя на уже
+запущенных ВМ добавьте `-SkipVagrantUp`.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\infrastructure\deploy.ps1 -UseLocalImages
+```
+
 Prometheus на VM3 опубликован на `127.0.0.1:9090`. С VM1 и VM2 Users может
 обращаться к нему через Grafana с UID источника `prometheus`.
 [Прокси источника Grafana](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/data_source/#data-source-proxy-calls)
 
-Создайте сервисную учётную запись Grafana с ролью Viewer и токеном.
+Для ручной настройки создайте сервисную учётную запись Grafana с ролью Viewer и токеном.
 Задайте настройки в `/opt/library/apps/.env` на обеих ВМ с Users.
 Храните токен в этом файле с серверными секретами. Адрес в `GRAFANA_PUBLIC_URL`
 должен быть доступен браузеру администратора.

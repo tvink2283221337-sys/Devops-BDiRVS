@@ -5,7 +5,7 @@
 
   vars:
     registry: ghcr.io/tvink2283221337-sys
-    image_tag: sha-dded2e25e4aa
+    image_tag: "{{ library_image_tag | default('sha-dded2e25e4aa') }}"
     application_images:
       - devops-users
       - devops-catalog
@@ -22,6 +22,20 @@
       loop: "{{ application_images }}"
       register: pull_result
       changed_when: "'Downloaded newer image' in pull_result.stdout"
+      when: not (library_use_local_images | default(false) | bool)
+
+    - name: Verify application images imported from the checkout
+      ansible.builtin.command:
+        argv:
+          - docker
+          - image
+          - inspect
+          - --format
+          - '{{ "{{" }}.Id{{ "}}" }}'
+          - "{{ registry }}/{{ item }}:{{ image_tag }}"
+      loop: "{{ application_images }}"
+      changed_when: false
+      when: library_use_local_images | default(false) | bool
 
     - name: Pull Nginx image
       ansible.builtin.command:
